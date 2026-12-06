@@ -27,6 +27,7 @@ obituary the living read.
 | Research sidecar | Host-side Harness-LLM bridge for the engine's per-agent isolated hourly analyst; briefings surface in the agent table and detail pane |
 | Fair P&L + rewards (v3.3) | **Trading P&L = equity − capital contributed**: reward payouts are capital, never profit. Trading P&L + lifetime Rewards columns, P&L breakdown (capital contributed / reward capital / return on capital) and per-agent reward history, a Rewards tab with the trading-performance rules, ranked eligible candidates with reasons, payout history, and trading-P&L leaderboards. Authoritative contract: `docs/FAIR-PNL-REWARDS.md` |
 | Return target + growth cohort (v3.4) | **Annual return target 50%** card/pill: annualized trading return, target progress/pace vs the required daily pace, trading P&L since the one-time baseline and account equity — explicitly *target, not guarantee*, never an order override, never blended with reward capital. Fixed **aggression cohort** (Aggressive / Balanced / Conservative): table badges, profile filter + sort, cohort counts, and a per-agent profile block (basket sizes, max open positions, orders/cycle, entry-Z/size/stop/target/max-hold multipliers, policy size floor, stand-down policy) plus activity stats; aggressive capital top-ups render as contributed capital. Authoritative contract: `docs/AGGRESSIVE-GROWTH.md` |
+| Performance analytics (v3.6) | **Overview → Performance analytics**: Today/48H/7D/30D cards (P&L $, P&L %, transactions, partial/stale badges, click-to-select), inline-SVG **cumulative P&L chart** (area/line, zero line, hover tooltips, UTC time + $ axes, trade-count bars, partial/stale/empty states), 13 **metrics cards** (win rate, profit factor, avg P&L/trade, max drawdown 30d, active/idle bots, capital utilization, exposure, Sharpe/volatility, transactions, fallback specs, policy mix, best/worst bot), an Aggressive/Balanced/Conservative **cohort comparison** table and a **sortable bot-performance leaderboard** (trading P&L/return, trades, positions, exposure, idle/fallback markers). Account-level trading P&L only — rewards/aggressive capital never counted. Authoritative contract: `docs/PERFORMANCE-ANALYTICS.md` |
 | Operator settings | Research cadence (1h/3h/6h/24h, before open, after close, both), v3.3 winner rewards (period + trading-performance rules: min profit/trades/drawdown, 10% of pool budget, 50/30/20 rank shares, 50% per-agent capital cap + max per period) and daily/weekly/monthly trading-P&L leaderboards, all applied through loopback-only control actions |
 | Richer agent detail | Strategy & plan (summary, entry/exit/risk rules, next step, triggers, position plan, next research), full transaction history, ranking badges, trading day/week/month P&L, P&L breakdown and reward history |
 | Strategy taxonomy | Per-bot **strategy type** + **estimated trading interval** columns, category tabs (All / Swing · mid-long / Day · intraday with counts) and category-coloured chips |
@@ -452,6 +453,93 @@ the aggressive cohort (`capitalMultiplier` 1.35, larger baskets, lower entry-Z, 
 size) while keeping every hard brake, the account risk caps, the paper/live gates and the
 external Reaper exactly as before. There is no "target mode", no size-up-on-lag and no
 unlimited aggression slider in the dashboard.
+
+### Performance analytics (v3.6)
+
+> Authoritative contract: [`docs/PERFORMANCE-ANALYTICS.md`](../../docs/PERFORMANCE-ANALYTICS.md).
+> The section is on the main **Overview** tab, directly under the KPI cards. Every number is
+> **account-level trading P&L** (realized + unrealized − costs); reward capital and v3.4
+> aggressive-capital top-ups never move it.
+
+**Period strip — Today / 48H / 7D / 30D.** Four clickable cards, each showing **P&L $**,
+**P&L %** and **transactions** for that period; clicking a card selects it and re-renders the
+chart and the bot leaderboard for that period.
+
+| Term | Definition (also in the card tooltips) |
+|---|---|
+| P&L (period) | broker **account equity at period end − equity at period start** (realized + unrealized − costs). |
+| P&L % | `pnlUsd / startEquityUsd` (a fraction, rendered as %). |
+| Transactions | ledger fills (buys + sells) in the period; `PeriodSummary` also carries the buy/sell split and notional. |
+| Today | from **00:00 UTC** of the current UTC date. |
+| 48H / 7D / 30D | rolling last 48 / 168 / 720 hours. |
+| `partial` | the history has **no sample at or before the period start**; the earliest stored point is used, the card shows a **partial** badge and the chart shows *"history starts …"*. |
+| `stale` | the newest analytics sample is older than the engine cycle (`staleSeconds`); the card shows a **stale** badge and the chart shows *"last data …"*. |
+
+**Cumulative P&L chart (inline SVG, no chart library).** Area + line of the selected period's
+cumulative `pnlUsd`, a **zero line**, y-axis **$ labels**, x-axis **time labels** (UTC: `HH:MM`
+for Today, `DD HH:MM` for 48H, `MM-DD` for 7D/30D), a `<title>` hover tooltip on every point
+(time · P&L $ · P&L % · fills) and optional **transaction bars** (per-sample deltas of the
+cumulative fill counter). The header/meta shows the last value plus partial/stale notices; the
+contract caps the series at ≤240 points per period. Empty states: *no analytics history yet*
+(engine summary without series) and the legacy note when no analytics is reported at all.
+
+**Metrics grid** (from `analytics.metrics`; each card has a tooltip definition):
+
+| Card | Source / definition |
+|---|---|
+| Win rate (30d) | `winRate30d` (fraction → %), sub-line wins/losses. |
+| Profit factor (30d) | `profitFactor30d`. |
+| Avg P&L / trade (30d) | `avgTradePnl30d`. |
+| Max drawdown (30d) | `maxDrawdown30dPct` (peak-to-trough, shown as a positive magnitude). |
+| Active / idle bots | `activeBots7d`, sub-line `idleBots`. |
+| Capital utilization | `capitalUtilizationPct` (fraction or points accepted), sub-line cash. |
+| Gross exposure | `grossExposureUsd`, sub-line net exposure + open positions. |
+| Sharpe (30d) | `sharpe30d`, sub-line `volatilityPct30d`. |
+| Transactions (30d) | `transactions30d`. |
+| Fallback specs | `fallbackSpecs` (v3.5 opportunistic fallback specs). |
+| Policy stance mix | `policyStances` → trade / cautious / stand-down (missing count in the sub-line). |
+| Best / worst bot | `bestAgents[0]` / `worstAgents[0]` (name + P&L). |
+
+**Cohort comparison.** Aggressive / Balanced / Conservative rows: bots, trading P&L, return
+on capital, transactions and win rate from `analytics.metrics.cohort`. When the engine has not
+reported the analytics cohort yet, the rows are **derived from the agent rows** (counts, summed
+trading P&L ÷ contributed capital, trade counts; win rate `—`) and a note says so — nothing is
+invented.
+
+**Bot performance leaderboard.** Built from the existing agent rows + per-agent period data:
+name (short id secondary), profile badge, equity, **trading P&L $/%** (per-agent
+`performance[period]` when reported, otherwise lifetime trading P&L marked *lifetime*),
+trades, positions, gross exposure, **idle** (no fills in the selected period) and **fallback**
+(fallback spec) markers. Every column header is clickable to sort (asc/desc, empty values
+last); clicking a row opens the existing agent detail drawer. Trading P&L only — reward
+capital and aggressive top-ups never count.
+
+**Status fields consumed** (contract §3):
+
+- top-level `analytics`: `{generatedAt, historyFrom, historyTo, staleSeconds, stale,
+  sampleIntervalSec, current, periods{today,48h,7d,30d}, series{…}, metrics, bestAgents,
+  worstAgents}` with `PeriodSummary` (`pnlUsd, pnlPct, transactions, buyTransactions,
+  sellTransactions, notionalUsd, winRate, wins, losses, breakeven, profitFactor,
+  avgTradePnlUsd, maxDrawdownPct, activeAgents, partial, startAtSource, …`) and `SeriesPoint`
+  (`{atMs, at, equityUsd, pnlUsd, pnlPct, transactions}`).
+- `engine.analytics` summary: the same periods/metrics/staleness without the full series;
+  missing top-level keys are filled from it, and the top-level view wins when both exist.
+- Per agent (optional): `performance.{today,48h,7d,30d}` = `{pnlUsd, pnlPct, transactions,
+  winRate}` for the period columns; when absent the leaderboard shows lifetime trading P&L.
+
+**Legacy fallback**: on a snapshot without `analytics`/`engine.analytics` the section still
+renders — period cards with `—`, an empty chart (*no analytics history yet*), dash metrics,
+derived/empty cohort rows and lifetime leaderboard rows, plus an explicit *"analytics not
+reported yet"* note. All v3.3 fair-P&L/rewards and v3.4 target/cohort sections, tabs, controls
+and polling are unchanged. No new routes, no new agent tools, and the projection contains no
+secrets.
+
+**Pure helpers exported for tests**: `analyticsView`, `periodCards` / `periodCard`,
+`analyticsSeriesPoints`, `seriesAxisLabel`, `performanceMetrics`, `cohortRows`,
+`deriveCohorts`, `botPerformanceRows`, `sortBotPerformanceRows`, `normalizeMetrics` /
+`normalizePeriod` / `normalizeSeriesPoints`, `metricCard`, `fmtRatio` / `fmtPctAbs` /
+`fmtDuration`, plus the `ANALYTICS_PERIODS`, `PERIOD_LABEL_KEYS`, `COHORT_PROFILES` and
+`BOT_SORT_KEYS` constants. The plugin suite is **58 tests** (52 pre-v3.6 + 6 v3.6 tests).
 
 ### Research sidecar — isolated hourly analyst
 

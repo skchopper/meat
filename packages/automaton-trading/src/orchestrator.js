@@ -27,6 +27,7 @@ import {
   writeJsonAtomic,
   appendJsonl,
 } from './util.js';
+import { createAnalytics } from './analytics.js';
 import { createJournal } from './journal.js';
 import { createRegistry } from './registry.js';
 import { createLedger, TREASURY_ID } from './ledger.js';
@@ -309,6 +310,8 @@ export async function createAutomaton(options = {}) {
   const journal = createJournal({ paths, config });
   const registry = createRegistry({ paths, config });
   const ledger = createLedger({ paths, config, clock });
+  // v3.6 performance analytics: bootstrapped from trace/equity history, sampled every few minutes.
+  const analytics = createAnalytics({ paths, config, clock });
   const brakes = createBrakes({ config, paths, clock });
   const treasurer = createTreasurer({ broker, ledger, registry, journal, config, paths, clock });
   const replicator = createReplicator({ treasurer, registry, ledger, journal, config, clock });
@@ -443,6 +446,30 @@ export async function createAutomaton(options = {}) {
       startTradingPlUsd,
       pnlUsd: round2(pnlUsd),
     };
+  }
+
+  /** v3.6: all recent fills across the population (for analytics period transactions/win rate). */
+  function collectFills(limit = 200) {
+    const fills = [];
+    for (const agent of registry.all()) {
+      try {
+        const rows = typeof ledger.history === 'function' ? ledger.history(agent.id, { limit }) : [];
+        for (const fill of rows) {
+          const atMs = Number.isFinite(Number(fill?.atMs))
+            ? Number(fill.atMs)
+            : Date.parse(String(fill?.at ?? ''));
+          fills.push({
+            ...fill,
+            agentId: fill?.agentId ?? agent.id,
+            atMs: Number.isFinite(atMs) ? atMs : null,
+          });
+        }
+      } catch {
+        /* ledger history is optional for analytics */
+      }
+    }
+    fills.sort((a, b) => (a.atMs ?? 0) - (b.atMs ?? 0));
+    return fills;
   }
 
   async function writeStateFile(snapshot) {
@@ -1141,6 +1168,13 @@ export async function createAutomaton(options = {}) {
     await rewards.load();
     await migrateCapitalBasisV33();
     await loadDayStats(clock.now());
+    if (config.analytics?.enabled !== false) {
+      try {
+        await analytics.load({ traceFile: paths.traces, fills: collectFills(), nowMs: clock.now() });
+      } catch (error) {
+        log.warn('analytics history load failed', { error: String(error?.message ?? error) });
+      }
+    }
     await researcher.init();
     await botAgents.init();
     await rankings.load();
@@ -2414,6 +2448,82 @@ export async function createAutomaton(options = {}) {
       haltReasons: haltReasons ?? [],
       halted: Boolean(halted),
     };
+    // v3.6 performance analytics: sample account equity, then build period summaries/series.
+    // Never record a $0 equity point when the broker account is temporarily unavailable (off-hours
+    // account fetch failure or a refreshSnapshot before the first tick): that would manufacture a
+    // −100% period P&L. Reuse the last persisted point for the view instead; only a real broker
+    // equity is sampled.
+    let analyticsView = null;
+    try {
+      if (config.analytics?.enabled !== false) {
+        let lastPoint = null;
+        try {
+          const analyticsState = analytics.getState?.();
+          lastPoint = Array.isArray(analyticsState?.points)
+            ? analyticsState.points[analyticsState.points.length - 1] ?? null
+            : null;
+        } catch {
+          lastPoint = null;
+        }
+        const brokerEquityUsd = Number(account?.equityUsd);
+        const hasBrokerEquity = Number.isFinite(brokerEquityUsd) && brokerEquityUsd > 0;
+        const analyticsEquityUsd = hasBrokerEquity ? brokerEquityUsd : Number(lastPoint?.equityUsd);
+        const hasAnalyticsEquity = Number.isFinite(analyticsEquityUsd) && analyticsEquityUsd > 0;
+        if (hasAnalyticsEquity) {
+          const analyticsFills = collectFills();
+          const analyticsCurrent = {
+            equityUsd: analyticsEquityUsd,
+            cashUsd: hasBrokerEquity ? (Number(account?.cashUsd) || 0) : (Number(lastPoint?.cashUsd) || 0),
+            grossExposureUsd: hasBrokerEquity
+              ? (Number(treasury?.grossExposureUsd)
+                || (Number(account?.longMarketValueUsd) || 0) + (Number(account?.shortMarketValueUsd) || 0))
+              : (Number(lastPoint?.grossExposureUsd) || 0),
+            netExposureUsd: hasBrokerEquity
+              ? (Number(treasury?.netExposureUsd)
+                || (Number(account?.longMarketValueUsd) || 0) - (Number(account?.shortMarketValueUsd) || 0))
+              : (Number(lastPoint?.netExposureUsd) || 0),
+            positions: activity.positionsTotal,
+            tradingPnlUsd: tradingPnlTotalUsd,
+            capitalUsd: round2(agents.reduce((sum, agent) => sum + (Number(agent.capital?.contributedUsd) || 0), 0)),
+          };
+          if (hasBrokerEquity) {
+            analytics.record({
+              nowMs: clock.now(),
+              accountEquityUsd: brokerEquityUsd,
+              tradingPnlUsd: analyticsCurrent.tradingPnlUsd,
+              capitalUsd: analyticsCurrent.capitalUsd,
+              fillsCount: analyticsFills.length,
+              ordersCount: activity.lastCycleOrders,
+              positions: analyticsCurrent.positions,
+              grossExposureUsd: analyticsCurrent.grossExposureUsd,
+            });
+          }
+          analyticsView = analytics.view({
+            nowMs: clock.now(),
+            current: analyticsCurrent,
+            fills: analyticsFills,
+            agents,
+          });
+        }
+      }
+    } catch (error) {
+      log.warn('analytics view failed', { error: String(error?.message ?? error) });
+      analyticsView = null;
+    }
+    const analyticsSummary = analyticsView
+      ? {
+          generatedAt: analyticsView.generatedAt,
+          historyFrom: analyticsView.historyFrom,
+          historyTo: analyticsView.historyTo,
+          staleSeconds: analyticsView.staleSeconds,
+          stale: analyticsView.stale,
+          sampleIntervalSec: analyticsView.sampleIntervalSec,
+          periods: analyticsView.periods,
+          metrics: analyticsView.metrics,
+          bestAgents: analyticsView.bestAgents,
+          worstAgents: analyticsView.worstAgents,
+        }
+      : null;
     return {
       at: new Date(clock.now()).toISOString(),
       mode: config.mode,
@@ -2430,6 +2540,7 @@ export async function createAutomaton(options = {}) {
         performance,
         aggression,
         activity,
+        analytics: analyticsSummary,
         research: {
           ...researcher.schedule(),
           configurable: {
@@ -2559,6 +2670,7 @@ export async function createAutomaton(options = {}) {
       performance,
       aggression,
       activity,
+      analytics: analyticsView,
       rankings: rankingsView,
       rewards: rewardsView,
       obituaries: obituaryStats,

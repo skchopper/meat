@@ -229,19 +229,30 @@ the operating config).
   every brake. Balanced/conservative never cross families; bots with no proven edge in their basket
   correctly stay flat. All market/paper gates remain; see `docs/AGGRESSIVE-GROWTH.md` §7 and
   RUNBOOK §8i.
+- **Performance analytics dashboard (v3.6):** a persistent account-equity history (bootstrapped from
+  the existing trace/equity history, sampled every 5 minutes, 30-day retention) now powers a main-UI
+  **Performance** section with **Today / 48H / 7D / 30D** cards showing P&L in **$ and %** and
+  **transaction counts**, plus a period-selectable inline SVG **cumulative P&L chart** with transaction
+  bars and partial/stale/empty states. P&L is strictly **broker account equity delta** (reward and
+  aggressive capital never counted), percentage is vs period-start equity, and transactions are ledger
+  fills (buy/sell/notional). Additional analytics include win rate, profit factor, average P&L/trade,
+  max drawdown, Sharpe/volatility, active/idle bots, capital utilization/exposure, fallback-spec and
+  policy-stance mix, best/worst bots, an Aggressive/Balanced/Conservative **cohort comparison** and a
+  sortable **bot performance leaderboard**. Legacy snapshots degrade to an explicit “analytics not
+  reported yet” state. Contract `docs/PERFORMANCE-ANALYTICS.md`; ops RUNBOOK §8j.
 
 ## Status (this build)
 
-- 10 test suites: mortality 91 (90 pass, 1 env-gated live-copy skip), market 56, plugin 52,
-  independent integration 110, security 76, research 13, rankings 29, control 19, bot-agent 9 and
-  instruments 7 — **462 tests, 461 pass, 1 skipped, 0 fail**. Run each file directly, e.g. `node test/mortality.test.js`; `node --test` hits a sandbox
+- 11 test suites: analytics 39, mortality 91 (90 pass, 1 env-gated live-copy skip), market 56,
+  plugin 58, independent integration 117, security 83, research 13, rankings 29, control 19, bot-agent 9
+  and instruments 7 — **521 tests, 520 pass, 1 skipped, 0 fail**. Run each file directly, e.g. `node test/mortality.test.js`; `node --test` hits a sandbox
   `spawn EPERM`.
 - Control-panel engine verified in `test/control.test.js` (research cadence windows + live
   reconfigure + settings-overlay persistence/rollback; strategy plan/transactions; daily/weekly/
   monthly leaderboards; period-boundary rewards with cap scaling, once-per-period and live reward
   reconfigure) and in `test/rankings.test.js` (16 tests). Host control actions and every dashboard
-  mapping are covered by the plugin suite (46 tests, including the v3.2 market route and analytics
-  helpers). Live UI verification follows the next Host restart.
+  mapping are covered by the plugin suite (58 tests, including the v3.2 market route and v3.6
+  performance analytics helpers). Live UI verification follows the next Host restart.
 - Research sidecar verified end-to-end: `test/research.test.js` (isolation, schema clamp,
   malformed-reply containment, per-agent charging, hourly scheduling, stale expiry) plus
   `scripts/research-smoke.mjs` (10/10: real `createAutomaton` composition, per-agent journals,

@@ -670,6 +670,56 @@ aggressive bots with no fallback show either a valid spec or a clear no-hypothes
 remain tiny, check `risk.sizePctMultiplier` loaded from the workspace config; if aggressive bots remain
 flat, inspect `builds[].skipped` and hypothesis freshness (`data.maxProofAgeDays`) before assuming a bug.
 
+## 8j. Reading the Performance analytics section (v3.6)
+
+The main Overview now has a **Performance** section (below the KPI cards):
+**Today / 48H / 7D / 30D** cards show P&L in $ and %, plus transactions. Click a period to plot its
+cumulative P&L line/area chart; transaction bars show fills per bucket. Under the chart are metrics,
+cohort comparison and a bot-performance leaderboard.
+
+**Definitions (important):**
+- **Period P&L** = broker **account equity at period end − account equity at period start**. Virtual
+  reward/aggressive capital transfers never reach the broker account, so they are not counted. It
+  includes realized + unrealized − costs.
+- **P&L %** = P&L ÷ period-start account equity.
+- **Transactions** = ledger fills (buys+sells; option legs count individually). The chart's transaction
+  bars are fill counts, not round trips.
+- **Today** starts at 00:00 UTC. 48H/7D/30D are rolling windows. Because the ledger's per-agent fill
+  history is capped (200 fills/agent) and the analytics history may start inside a period, a period can
+  be marked **partial**; the UI shows “history starts …”. **Stale** means the last sample is old (engine
+  stopped / no ticks), shown as “last data …”.
+- **Win rate** = winning realized closes / (winning + losing realized closes); breakeven entries are
+  excluded. **Profit factor** = gross winning realized P&L / |gross losing realized P&L|. **Average
+  P&L/trade** uses realized closes. **Max drawdown** is account-equity peak-to-trough within the period.
+- **Capital utilization** = gross exposure ÷ account equity. **Active/idle bots** count alive bots with
+  at least one fill in the last 7 days (idle = alive − active). **Cohort** rows aggregate by
+  Aggressive/Balanced/Conservative profile using current fair trading P&L.
+
+**Data history:** `stateDir/analytics.json` keeps 30 days at a 5-minute sample interval. On first start
+it bootstraps from the existing `traces.jsonl` account-equity snapshots (and current ledger fills), so
+the chart is useful immediately even for a stopped engine; subsequent ticks extend it. Deleting the
+file forces a re-bootstrap from traces (the live traces are retained). The UI polls state every 5s;
+analytics is computed in the status snapshot, not on every 2s market poll.
+
+**How to use it:**
+1. Start with the four period cards: is the account green over 7/30 days, and is the transaction count
+   consistent with the activity you expect?
+2. Click 7D/30D: is cumulative P&L trending or whipsawing? Compare with max drawdown and Sharpe/vol.
+3. Check **win rate + profit factor together** — a 45% win rate can be profitable with PF >1.2; a high
+   win rate with PF <1 is usually cutting winners and holding losers.
+4. Use **active/idle bots** and **fallback specs** to see whether the population is actually working or
+   waiting for signals; idle is expected for conservative/sparse-edge bots.
+5. Compare cohorts: aggressive should have more transactions; if it has worse return and higher
+   drawdown, tune `risk.sizePctMultiplier`, profile multipliers, or reward budget rather than only
+   increasing aggression.
+6. Use **best/worst bots** to inspect individual detail: check whether profits come from one bot or are
+   broad, and whether a fallback spec is drifting from its genome strategy.
+
+**Caveats:** Today is UTC (not local); ledger fill history is capped per agent so long-window
+transactions may be partial; the analytics history starts when the feature is first run (bootstrap
+covers the retained traces); and no chart/P&L can guarantee the 50% annual target. Use the dashboard as
+a diagnostic, not a promise.
+
 ## 9. Troubleshooting
 
 - `CONFIG_INVALID: missing Alpaca credentials` → create/fix `.env`; check `--env-file`.

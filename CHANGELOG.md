@@ -12,6 +12,40 @@ existing state migrate with **zero** data changes.
 
 ---
 
+## v3.6.0 — 2026-12-06 — performance analytics dashboard: Today/48H/7D/30D P&L, transactions and bot metrics
+
+The main UI now has a real performance section backed by persistent analytics history, not just the
+latest snapshot.
+
+- **Persistent analytics history.** New `src/analytics.js` keeps a compact account-equity history
+  (`stateDir/analytics.json`, 30-day retention, 5-minute samples), bootstrapped from the existing
+  `traces.jsonl` equity history and ledger fills so the chart works immediately. Each cycle extends it.
+- **Period summaries.** Today (UTC midnight), 48H, 7D and 30D show **P&L $ and %**, **transactions**
+  (fills), buy/sell split, notional, win rate, wins/losses, profit factor, average P&L/trade, max
+  drawdown, active agents, and partial/stale flags. Period P&L is strictly **broker account equity
+  delta** — reward/aggressive capital never counted; % is against period-start equity.
+- **Main-UI Performance section.** Period cards with click-to-select, inline SVG cumulative P&L
+  line/area chart with transaction bars, hover points, partial/stale/empty states; 13 metric cards;
+  Aggressive/Balanced/Conservative cohort comparison; sortable bot-performance leaderboard with
+  idle/fallback markers; legacy snapshot fallback. Existing v3.3 fair P&L/rewards and v3.4
+  target/cohort sections are preserved.
+- **Additional metrics for analysis:** win rate, profit factor, average P&L/trade, max drawdown,
+  Sharpe/volatility (30d), capital utilization/gross-net exposure, active/idle bots, fallback specs,
+  policy stances, best/worst bots, daily P&L bars (7d/30d), cohort returns/trades/win rates,
+  transactions/notional. Definitions are documented in the contract and RUNBOOK §8j.
+- **Status/API:** top-level `status.analytics` full view + bounded `engine.analytics` summary; series
+  capped at 240/period; sample/bootstrapping/pruning wired into init and every tick; stopped-engine
+  snapshots show stale/last-data rather than fabricated values.
+- **Tests/docs:** new analytics suite (trace bootstrap, boundaries, P&L/%, transactions, win rate/PF,
+  partial/stale, persistence/throttle, cohort, drawdown, series cap, best/worst, no-secrets) plus v3.6
+  UI mappings; **11 suites, 521 tests, 520 pass, 1 env-gated live-copy skip, 0 fail** (analytics 39,
+  plugin 58, integration 117, security 83, mortality 91=90p+1s, market 56, research 13, rankings 29,
+  control 19, bot-agent 9, instruments 7). Contract `docs/PERFORMANCE-ANALYTICS.md`, RUNBOOK §8j,
+  CONTROL-PANEL/ARCHITECTURE/README updated.
+- **Caveats:** Today is UTC; ledger per-agent fill history is capped so long-window transaction counts
+  can be partial (flagged); history starts with the feature/trace retention; fallback specs can drift
+  from genome family; P&L metrics are diagnostic, not a guarantee of the 50% annual target.
+
 ## v3.5.0 — 2026-11-27 — meaningful position sizes and the idle-aggressive fix
 
 The bots were technically trading but at amounts far below their capital, and several aggressive bots

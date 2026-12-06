@@ -8,7 +8,9 @@
  * Also loads `client.js` with a stubbed `window.__ModuleLoader__`/`react` to verify the
  * three slot registrations (sidebar.panellist + keyed main + settings tab) and the pure
  * dashboard data mapping against a 30-agent payload (names, genome-vs-spec, holdings,
- * activity, Reaper telemetry), without rendering React.
+ * activity, Reaper telemetry), without rendering React. v3.6 adds the performance-analytics
+ * mapping tests: period cards, chart geometry, metrics, cohorts, bot leaderboard, legacy
+ * fallbacks and the no-secrets projection (docs/PERFORMANCE-ANALYTICS.md §4).
  */
 
 import assert from 'node:assert/strict';
@@ -1215,6 +1217,164 @@ function buildV34StatusPayload() {
     haltReasons: ['market_closed'],
     halted: false,
   };
+  return status;
+}
+
+/**
+ * v3.6 performance-analytics fixture (docs/PERFORMANCE-ANALYTICS.md §3/§4).
+ * Decorates the v3.4 payload with the full top-level `analytics` view and the
+ * summary-only `engine.analytics`, deterministic series for all four periods,
+ * per-agent `performance` period data for two bots and a fallback-spec marker.
+ * `status.secrets` still carries the sentinel secrets so the mapping tests can
+ * prove the analytics projections never leak them.
+ */
+function buildV36StatusPayload() {
+  const status = buildV34StatusPayload();
+  const agents = status.agents;
+  const seriesPoint = (at, equityUsd, pnlUsd, transactions) => ({ at, equityUsd, pnlUsd, transactions });
+
+  const series = {
+    today: [
+      seriesPoint('2026-12-06T00:00:00.000Z', 20000, 0, 0),
+      seriesPoint('2026-12-06T03:00:00.000Z', 20035, 35, 4),
+      seriesPoint('2026-12-06T06:00:00.000Z', 20018, 18, 9),
+      seriesPoint('2026-12-06T09:00:00.000Z', 20080, 80, 14),
+      seriesPoint('2026-12-06T12:00:00.000Z', 20110, 110, 19),
+      seriesPoint('2026-12-06T15:00:00.000Z', 20125.5, 125.5, 23),
+    ],
+    '48h': [
+      seriesPoint('2026-12-04T20:00:00.000Z', 20173.75, 0, 0),
+      seriesPoint('2026-12-05T08:00:00.000Z', 20120, -53.75, 17),
+      seriesPoint('2026-12-05T20:00:00.000Z', 20140, -33.75, 38),
+      seriesPoint('2026-12-06T15:00:00.000Z', 20125.5, -48.25, 61),
+    ],
+    '7d': [
+      seriesPoint('2026-11-29T19:00:00.000Z', 19723.4, 0, 0),
+      seriesPoint('2026-12-01T12:00:00.000Z', 19843.8, 120.4, 52),
+      seriesPoint('2026-12-03T00:00:00.000Z', 19759.2, 35.8, 110),
+      seriesPoint('2026-12-04T12:00:00.000Z', 19683.2, -40.2, 158),
+      seriesPoint('2026-12-06T15:00:00.000Z', 20125.5, 402.1, 214),
+    ],
+    '30d': [
+      seriesPoint('2026-11-06T19:50:00.000Z', 18874.75, 0, 0),
+      seriesPoint('2026-11-13T00:00:00.000Z', 19250.1, 375.35, 180),
+      seriesPoint('2026-11-19T00:00:00.000Z', 19102.4, 227.65, 360),
+      seriesPoint('2026-11-25T00:00:00.000Z', 19510.2, 635.45, 540),
+      seriesPoint('2026-12-01T00:00:00.000Z', 19820.6, 945.85, 720),
+      seriesPoint('2026-12-06T15:00:00.000Z', 20125.5, 1250.75, 903),
+    ],
+  };
+  const periods = {
+    today: {
+      key: 'today', label: 'Today',
+      startAt: '2026-12-06T00:00:00.000Z', endAt: '2026-12-06T15:00:00.000Z',
+      startEquityUsd: 20000, endEquityUsd: 20125.5,
+      pnlUsd: 125.5, pnlPct: 0.006275, transactions: 23, buyTransactions: 14, sellTransactions: 9,
+      notionalUsd: 8450.25, winRate: 0.6, wins: 9, losses: 6, breakeven: 1,
+      profitFactor: 1.8, avgTradePnlUsd: 5.45, maxDrawdownPct: 0.012,
+      activeAgents: 18, partial: false, startAtSource: 'point',
+    },
+    '48h': {
+      key: '48h', label: '48H',
+      startAt: '2026-12-04T19:57:00.000Z', endAt: '2026-12-06T15:00:00.000Z',
+      startEquityUsd: 20173.75, endEquityUsd: 20125.5,
+      pnlUsd: -48.25, pnlPct: -0.00239, transactions: 61, buyTransactions: 38, sellTransactions: 23,
+      notionalUsd: 15230.5, winRate: 0.45, wins: 27, losses: 31, breakeven: 3,
+      profitFactor: 0.82, avgTradePnlUsd: -0.79, maxDrawdownPct: 0.019,
+      activeAgents: 14, partial: true, startAtSource: 'earliest',
+    },
+    '7d': {
+      key: '7d', label: '7D',
+      startAt: '2026-11-29T19:57:00.000Z', endAt: '2026-12-06T15:00:00.000Z',
+      startEquityUsd: 19723.4, endEquityUsd: 20125.5,
+      pnlUsd: 402.1, pnlPct: 0.02039, transactions: 214, buyTransactions: 128, sellTransactions: 86,
+      notionalUsd: 54890.1, winRate: 0.56, wins: 119, losses: 91, breakeven: 4,
+      profitFactor: 1.31, avgTradePnlUsd: 1.88, maxDrawdownPct: 0.034,
+      activeAgents: 21, partial: false, startAtSource: 'point',
+    },
+    '30d': {
+      key: '30d', label: '30D',
+      startAt: '2026-11-06T19:57:00.000Z', endAt: '2026-12-06T15:00:00.000Z',
+      startEquityUsd: 18874.75, endEquityUsd: 20125.5,
+      pnlUsd: 1250.75, pnlPct: 0.06275, transactions: 903, buyTransactions: 512, sellTransactions: 391,
+      notionalUsd: 214500.4, winRate: 0.595, wins: 141, losses: 96, breakeven: 12,
+      profitFactor: 1.42, avgTradePnlUsd: 4.12, maxDrawdownPct: 0.041,
+      activeAgents: 26, partial: false, startAtSource: 'point',
+    },
+  };
+  const metrics = {
+    cashUsd: 12045.5,
+    grossExposureUsd: 8100.25,
+    netExposureUsd: 6200,
+    positionCount: 17,
+    capitalUtilizationPct: 0.405,
+    activeBots7d: 18,
+    idleBots: 12,
+    fallbackSpecs: 7,
+    policyStances: { trade: 12, cautious: 8, stand_down: 4, missing: 6 },
+    dailyPnl7d: [
+      { date: '2026-12-05', pnlUsd: 62.4, transactions: 21 },
+      { date: '2026-12-06', pnlUsd: 125.5, transactions: 23 },
+    ],
+    dailyPnl30d: [],
+    sharpe30d: 0.85,
+    volatilityPct30d: 0.021,
+    maxDrawdown30dPct: 0.041,
+    wins: 141,
+    losses: 96,
+    winRate30d: 0.595,
+    profitFactor30d: 1.42,
+    avgTradePnl30d: 4.12,
+    transactions30d: 903,
+    cohort: {
+      aggressive: { bots: 12, tradingPnlUsd: 812.4, returnPct: 0.338, transactions: 420, winRate: 0.61, avgReturnPct: 0.028 },
+      balanced: { bots: 13, tradingPnlUsd: 356.2, returnPct: 0.137, transactions: 355, winRate: 0.58, avgReturnPct: 0.011 },
+      conservative: { bots: 5, tradingPnlUsd: 82.15, returnPct: 0.082, transactions: 128, winRate: 0.55, avgReturnPct: 0.016 },
+    },
+  };
+
+  status.analytics = {
+    generatedAt: '2026-12-06T15:00:00.000Z',
+    historyFrom: '2026-11-06T19:50:00.000Z',
+    historyTo: '2026-12-06T15:00:00.000Z',
+    staleSeconds: 184,
+    stale: true,
+    sampleIntervalSec: 300,
+    current: {
+      equityUsd: 20125.5,
+      cashUsd: 12045.5,
+      grossExposureUsd: 8100.25,
+      positions: 17,
+      tradingPnlUsd: 1250.75,
+      capitalUsd: 20000,
+    },
+    periods,
+    series,
+    metrics,
+    bestAgents: [{ agentId: agents[0].id, name: agents[0].name, pnlUsd: 412.5, transactions: 120 }],
+    worstAgents: [{ agentId: agents[1].id, name: agents[1].name, pnlUsd: -188.3, transactions: 95 }],
+  };
+  // Contract §3: engine.analytics is the summary only (periods/metrics/staleness).
+  status.engine.analytics = {
+    generatedAt: status.analytics.generatedAt,
+    historyFrom: status.analytics.historyFrom,
+    historyTo: status.analytics.historyTo,
+    staleSeconds: 184,
+    stale: true,
+    sampleIntervalSec: 300,
+    periods,
+    metrics,
+  };
+  agents[0].performance = {
+    today: { pnlUsd: 12.4, pnlPct: 0.058, transactions: 6, winRate: 0.66 },
+    '48h': { pnlUsd: -3.2, pnlPct: -0.015, transactions: 11, winRate: 0.45 },
+    '7d': { pnlUsd: 22.1, pnlPct: 0.103, transactions: 31, winRate: 0.6 },
+    '30d': { pnlUsd: 41.2, pnlPct: 0.192, transactions: 96, winRate: 0.58 },
+  };
+  agents[1].performance = {
+    today: { pnlUsd: -1.1, pnlPct: -0.006, transactions: 0, winRate: 0 },
+  };
+  agents[2].spec = { ...agents[2].spec, fallback: true, genomeFamily: 'momentum' };
   return status;
 }
 
@@ -4710,6 +4870,416 @@ test('pure data mapping v3.4: aggressive capital is contributed capital; legacy 
     ]);
     assert.equal(serialized.includes(SECRET), false);
     assert.equal(serialized.includes(SECRET_TWO), false);
+  } finally {
+    loaded.restore();
+  }
+});
+
+// ---------------------------------------------------------------------------
+// v3.6 client tests: performance analytics (period cards, chart geometry,
+// metrics, cohorts, bot leaderboard, legacy fallback, no secrets)
+// ---------------------------------------------------------------------------
+
+test('pure data mapping v3.6: four period cards with P&L $/%, transactions and partial/stale badges', async () => {
+  const loaded = await loadClientModule();
+  try {
+    const helpers = loaded.module.helpers;
+    const status = buildV36StatusPayload();
+    const view = helpers.analyticsView(status);
+
+    assert.deepEqual(helpers.ANALYTICS_PERIODS, ['today', '48h', '7d', '30d']);
+    assert.equal(helpers.PERIOD_LABEL_KEYS['48h'], 'period48h');
+    assert.equal(view.available, true);
+    assert.equal(view.legacy, false);
+    assert.equal(view.stale, true);
+    assert.equal(view.staleSeconds, 184);
+    assert.equal(view.staleText, '3m');
+    assert.equal(view.historyFrom, '2026-11-06T19:50:00.000Z');
+    assert.equal(view.periods.today.pnlUsd, 125.5);
+    assert.equal(view.periods['48h'].partial, true);
+    assert.equal(view.periods['48h'].startAtSource, 'earliest');
+    assert.equal(view.current.equityUsd, 20125.5);
+
+    const cards = helpers.periodCards(view, '7d');
+    assert.equal(cards.length, 4);
+    assert.deepEqual(cards.map((card) => card.key), helpers.ANALYTICS_PERIODS);
+    assert.deepEqual(cards.map((card) => card.labelKey), ['periodToday', 'period48h', 'period7d', 'period30d']);
+    assert.deepEqual(cards.map((card) => card.selected), [false, false, true, false]);
+
+    const today = cards[0];
+    assert.equal(today.pnlUsd, 125.5);
+    assert.equal(today.pnlText, '+$125.50');
+    assert.equal(today.pnlPct, 0.006275);
+    assert.equal(today.pnlPctText, '+0.6%');
+    assert.equal(today.pnlDirection, 'up');
+    assert.equal(today.transactions, 23);
+    assert.equal(today.transactionsText, '23');
+    assert.equal(today.buyTransactions, 14);
+    assert.equal(today.sellTransactions, 9);
+    assert.equal(today.notionalText, '$8,450.25');
+    assert.equal(today.partial, false);
+    // Every period is stale when the analytics view is stale.
+    assert.deepEqual(today.badges.map((badge) => badge.key), ['stale']);
+
+    const fortyEight = cards[1];
+    assert.equal(fortyEight.pnlText, '−$48.25');
+    assert.equal(fortyEight.pnlPctText, '−0.2%');
+    assert.equal(fortyEight.partial, true);
+    assert.deepEqual(fortyEight.badges.map((badge) => badge.key), ['partial', 'stale']);
+    assert.equal(fortyEight.badges[0].labelKey, 'periodPartial');
+
+    assert.equal(cards[3].pnlText, '+$1,250.75');
+    assert.equal(cards[3].pnlPct, 0.06275);
+    assert.equal(cards[3].pnlPctText, '+6.3%');
+    assert.equal(cards[3].transactionsText, '903');
+
+    // Unknown selection falls back to Today.
+    assert.equal(helpers.periodCards(view, 'bogus')[0].selected, true);
+    assert.equal(helpers.periodCard(view, '30d').key, '30d');
+
+    // engine.analytics summary alone still yields the periods + metrics (no series).
+    const summaryOnly = JSON.parse(JSON.stringify(status));
+    delete summaryOnly.analytics;
+    const summaryView = helpers.analyticsView(summaryOnly);
+    assert.equal(summaryView.available, true);
+    assert.equal(summaryView.periods.today.pnlUsd, 125.5);
+    assert.equal(summaryView.metrics.winRate30d, 0.595);
+    assert.equal(summaryView.series.today.length, 0);
+
+    // Top-level analytics wins over the engine summary and contributes the series.
+    assert.equal(view.series.today.length, 6);
+    assert.equal(view.series['7d'].length, 5);
+  } finally {
+    loaded.restore();
+  }
+});
+
+test('v3.6 analytics chart: SVG geometry, zero line, axes, hover points/bars, empty/partial/stale', async () => {
+  const loaded = await loadClientModule();
+  try {
+    const helpers = loaded.module.helpers;
+    const status = buildV36StatusPayload();
+    const view = helpers.analyticsView(status);
+
+    const chart = helpers.analyticsSeriesPoints(view, { period: 'today' });
+    assert.equal(chart.isAnalyticsSeries, true);
+    assert.equal(chart.hasData, true);
+    assert.equal(chart.empty, false);
+    assert.equal(chart.points.length, 6);
+    assert.ok(chart.path.startsWith('M'));
+    assert.equal((chart.path.match(/L/g) ?? []).length, 5);
+    assert.ok(chart.area.endsWith('Z'));
+    assert.equal(chart.zeroY, chart.height - chart.pad - 18, 'the P&L axis always contains the zero line');
+    assert.ok(chart.zeroY >= chart.pad && chart.zeroY <= chart.height - chart.pad);
+    assert.ok(chart.yTicks.length >= 2);
+    assert.ok(chart.yTicks.every((tick) => tick.label.includes('$')));
+    assert.equal(chart.yTicks.filter((tick) => tick.zero).length, 1);
+    assert.equal(chart.xTicks.length, 4);
+    assert.equal(chart.xTicks[0].label, '00:00');
+    assert.equal(chart.xTicks[chart.xTicks.length - 1].label, '15:00');
+    assert.equal(chart.lastPnlUsd, 125.5);
+    assert.equal(chart.lastPnlText, '+$125.50');
+    // Hover points carry their time/label/P&L payload.
+    assert.equal(typeof chart.points[0].at, 'string');
+    assert.equal(chart.points[0].label, '00:00');
+    // Transaction bars are per-sample deltas of the cumulative counter.
+    assert.equal(chart.hasBars, true);
+    assert.equal(chart.bars.length, 6);
+    assert.equal(chart.maxTransactions, 5);
+    assert.deepEqual(chart.bars.map((bar) => bar.transactions), [0, 4, 5, 5, 5, 4]);
+
+    // 48h/7d axis label formats + partial/stale passthrough.
+    const chart48 = helpers.analyticsSeriesPoints(view, { period: '48h' });
+    assert.equal(chart48.partial, true);
+    assert.equal(chart48.stale, true);
+    assert.match(chart48.xTicks[0].label, /^\d{2} \d{2}:\d{2}$/);
+    const chart7 = helpers.analyticsSeriesPoints(view, { period: '7d' });
+    assert.match(chart7.xTicks[0].label, /^\d{2}-\d{2}$/);
+    assert.ok(chart7.yTicks.some((tick) => tick.zero));
+
+    // Raw series array input.
+    const arrayChart = helpers.analyticsSeriesPoints(view.series['30d'], { period: '30d' });
+    assert.equal(arrayChart.points.length, 6);
+    assert.equal(arrayChart.hasData, true);
+
+    // Empty series (engine summary only) → explicit empty state.
+    const summaryOnly = JSON.parse(JSON.stringify(status));
+    delete summaryOnly.analytics;
+    const emptyChart = helpers.analyticsSeriesPoints(summaryOnly, { period: 'today' });
+    assert.equal(emptyChart.hasData, false);
+    assert.equal(emptyChart.empty, true);
+    assert.equal(emptyChart.emptyReason, 'no-history');
+    assert.equal(emptyChart.emptyTextKey, 'perfChartEmpty');
+    assert.equal(emptyChart.path, '');
+
+    // Legacy snapshot (no analytics at all) → legacy empty state.
+    const legacyChart = helpers.analyticsSeriesPoints(buildStatusPayload({ running: true }), { period: 'today' });
+    assert.equal(legacyChart.hasData, false);
+    assert.equal(legacyChart.emptyReason, 'legacy');
+
+    // Series cap (contract: ≤240 points per period) + equity-only fallback P&L.
+    const many = Array.from({ length: 300 }, (__, index) => ({
+      at: new Date(Date.UTC(2026, 11, 6, 0, 0) + index * 60000).toISOString(),
+      equityUsd: 20000 + index,
+    }));
+    const capped = helpers.analyticsSeriesPoints(many, { period: 'today' });
+    assert.equal(capped.points.length, 240);
+    assert.equal(capped.points[0].pnlUsd, 60, 'equity-only points derive the cumulative P&L');
+    assert.equal(capped.points[239].pnlUsd, 299);
+  } finally {
+    loaded.restore();
+  }
+});
+
+test('v3.6 performance metrics + cohort comparison (analytics values, legacy dashes, derived fallback)', async () => {
+  const loaded = await loadClientModule();
+  try {
+    const helpers = loaded.module.helpers;
+    const status = buildV36StatusPayload();
+    const cards = helpers.performanceMetrics(status);
+    assert.equal(cards.length, 13);
+    assert.deepEqual(cards.map((card) => card.key), [
+      'winRate', 'profitFactor', 'avgTradePnl', 'maxDrawdown30d', 'bots',
+      'capitalUtilization', 'exposure', 'sharpe', 'transactions30d',
+      'fallbackSpecs', 'policyMix', 'bestBot', 'worstBot',
+    ]);
+    const byKey = Object.fromEntries(cards.map((card) => [card.key, card]));
+    assert.equal(byKey.winRate.value, '+59.5%');
+    assert.equal(byKey.winRate.sub, '141W / 96L');
+    assert.equal(byKey.winRate.tone, 'pos');
+    assert.equal(byKey.profitFactor.value, '1.42');
+    assert.equal(byKey.avgTradePnl.value, '+$4.12');
+    assert.equal(byKey.maxDrawdown30d.value, '4.1%');
+    assert.equal(byKey.maxDrawdown30d.tone, 'neg');
+    assert.equal(byKey.bots.value, '18');
+    assert.equal(byKey.bots.sub, '12 idle');
+    assert.equal(byKey.capitalUtilization.value, '40.5%');
+    assert.equal(byKey.capitalUtilization.sub, 'cash $12,045.50');
+    assert.equal(byKey.exposure.value, '$8,100.25');
+    assert.equal(byKey.exposure.sub, 'net +$6,200.00 · 17 positions');
+    assert.equal(byKey.sharpe.value, '0.85');
+    assert.equal(byKey.sharpe.sub, 'volatility 2.1%');
+    assert.equal(byKey.transactions30d.value, '903');
+    assert.equal(byKey.fallbackSpecs.value, '7');
+    assert.equal(byKey.fallbackSpecs.tone, 'warn');
+    assert.equal(byKey.policyMix.value, '12 / 8 / 4');
+    assert.equal(byKey.policyMix.sub, '6 missing');
+    assert.equal(byKey.bestBot.value, status.agents[0].name);
+    assert.equal(byKey.bestBot.sub, '+$412.50');
+    assert.equal(byKey.worstBot.value, status.agents[1].name);
+    assert.equal(byKey.worstBot.sub, '−$188.30');
+    assert.equal(cards.every((card) => card.available), true);
+
+    // Cohorts from analytics.metrics.cohort.
+    const cohorts = helpers.cohortRows(status);
+    assert.equal(cohorts.length, 3);
+    assert.deepEqual(cohorts.map((row) => row.key), ['aggressive', 'balanced', 'conservative']);
+    assert.deepEqual(cohorts.map((row) => row.source), ['analytics', 'analytics', 'analytics']);
+    assert.equal(cohorts[0].bots, 12);
+    assert.equal(cohorts[0].tradingPnlText, '+$812.40');
+    assert.equal(cohorts[0].returnText, '+33.8%');
+    assert.equal(cohorts[0].transactionsText, '420');
+    assert.equal(cohorts[0].winRateText, '+61.0%');
+    assert.equal(cohorts[1].tradingPnlText, '+$356.20');
+    assert.equal(cohorts[2].bots, 5);
+    assert.equal(cohorts[2].tradingPnlText, '+$82.15');
+
+    // Legacy snapshot: metrics are explicit dashes, never invented numbers.
+    const legacy = helpers.performanceMetrics(buildStatusPayload({ running: true }));
+    assert.equal(legacy.length, 13);
+    assert.equal(legacy.every((card) => card.value === '—' && card.available === false), true);
+
+    // v3.4-era snapshot (profiles but no analytics): cohort rows are derived from agents.
+    const derived = helpers.cohortRows(buildV34StatusPayload());
+    assert.deepEqual(derived.map((row) => row.source), ['derived', 'derived', 'derived']);
+    assert.deepEqual(derived.map((row) => row.bots), [12, 13, 5]);
+    assert.equal(derived[0].tradingPnlUsd, -1.6);
+    assert.equal(derived[0].winRate, null);
+    assert.equal(derived[0].winRateText, '—');
+    // Legacy snapshot without profiles at all: no cohort data, not invented.
+    const emptyCohorts = helpers.cohortRows(buildStatusPayload({ running: true }));
+    assert.equal(emptyCohorts.every((row) => row.available === false), true);
+  } finally {
+    loaded.restore();
+  }
+});
+
+test('v3.6 bot performance leaderboard: period P&L, sortable columns, idle/fallback markers, legacy rows', async () => {
+  const loaded = await loadClientModule();
+  try {
+    const helpers = loaded.module.helpers;
+    const status = buildV36StatusPayload();
+    assert.deepEqual(helpers.BOT_SORT_KEYS, ['name', 'aggression', 'equityUsd', 'pnlUsd', 'pnlPct', 'trades', 'positions', 'exposureUsd']);
+
+    const rows = helpers.botPerformanceRows(status, { period: 'today' });
+    assert.equal(rows.length, POPULATION);
+    const top = rows[0];
+    assert.equal(top.id, status.agents[0].id);
+    assert.equal(top.name, status.agents[0].name);
+    assert.equal(top.period, 'today');
+    assert.equal(top.pnlUsd, 12.4);
+    assert.equal(top.pnlScope, 'period');
+    assert.equal(top.pnlText, '+$12.40');
+    assert.equal(top.pnlPct, 0.058);
+    assert.equal(top.pnlPctText, '+5.8%');
+    assert.equal(top.trades, 6);
+    assert.equal(top.winRate, 0.66);
+    assert.equal(top.tradesText, '6');
+    assert.equal(typeof top.equityText, 'string');
+    assert.equal(typeof top.exposureText, 'string');
+    assert.equal(top.periodPnlUsd, 12.4);
+
+    const idleAgent = rows.find((row) => row.id === status.agents[1].id);
+    assert.equal(idleAgent.pnlUsd, -1.1);
+    assert.equal(idleAgent.periodTransactions, 0);
+    assert.equal(idleAgent.idle, true);
+    assert.equal(idleAgent.idleText, 'idle');
+
+    const fallbackAgent = rows.find((row) => row.id === status.agents[2].id);
+    assert.equal(fallbackAgent.fallback, true);
+    assert.equal(fallbackAgent.fallbackText, 'fallback');
+    assert.equal(rows.filter((row) => row.fallback).length, 1);
+
+    const lifetimeAgent = rows.find((row) => row.id === status.agents[5].id);
+    assert.equal(lifetimeAgent.pnlScope, 'lifetime');
+    assert.equal(lifetimeAgent.periodPnlUsd, null);
+
+    // Sortable on numeric and string columns (nulls last, stable by row index).
+    const byEquityAsc = helpers.botPerformanceRows(status, { sortKey: 'equityUsd', direction: 'asc' });
+    for (let index = 1; index < byEquityAsc.length; index += 1) {
+      assert.ok(byEquityAsc[index - 1].equityUsd <= byEquityAsc[index].equityUsd);
+    }
+    const byNameAsc = helpers.botPerformanceRows(status, { sortKey: 'name', direction: 'asc' });
+    const names = byNameAsc.map((row) => row.name);
+    assert.deepEqual(names, [...names].sort((left, right) => left.localeCompare(right)));
+    const byAggressionAsc = helpers.botPerformanceRows(status, { sortKey: 'aggression', direction: 'asc' });
+    assert.equal(byAggressionAsc[0].aggression, 'aggressive');
+    assert.equal(byAggressionAsc[byAggressionAsc.length - 1].aggression, 'conservative');
+    const sorted = helpers.sortBotPerformanceRows([
+      { index: 1, name: 'b', pnlUsd: null },
+      { index: 2, name: 'a', pnlUsd: 3 },
+      { index: 3, name: 'c', pnlUsd: -1 },
+    ], 'pnlUsd', 'desc');
+    assert.deepEqual(sorted.map((row) => row.name), ['a', 'c', 'b']);
+
+    // Period switch: the same agent's 7d P&L comes from its per-agent performance.
+    const rows7 = helpers.botPerformanceRows(status, { period: '7d' });
+    const top7 = rows7.find((row) => row.id === status.agents[0].id);
+    assert.equal(top7.pnlUsd, 22.1);
+    assert.equal(top7.trades, 31);
+
+    // Old snapshot without analytics/per-agent performance: lifetime rows, no crash.
+    const legacyRows = helpers.botPerformanceRows(buildStatusPayload({ running: true }), { period: '30d' });
+    assert.equal(legacyRows.length, POPULATION);
+    assert.equal(legacyRows.every((row) => row.pnlScope === 'lifetime'), true);
+  } finally {
+    loaded.restore();
+  }
+});
+
+test('v3.6 analytics legacy fallback: old snapshots and malformed payloads degrade safely', async () => {
+  const loaded = await loadClientModule();
+  try {
+    const helpers = loaded.module.helpers;
+    const legacyStatus = buildStatusPayload({ running: true });
+    const legacyView = helpers.analyticsView(legacyStatus);
+    assert.equal(legacyView.available, false);
+    assert.equal(legacyView.legacy, true);
+    assert.equal(legacyView.reported, false);
+    assert.deepEqual(Object.keys(legacyView.periods), ['today', '48h', '7d', '30d']);
+    assert.equal(legacyView.periods.today.pnlUsd, null);
+
+    const cards = helpers.periodCards(legacyStatus, 'today');
+    assert.equal(cards.length, 4);
+    assert.equal(cards.every((card) => card.available === false), true);
+    assert.equal(cards.every((card) => card.pnlText === '—' && card.pnlPctText === '—' && card.transactionsText === '—'), true);
+    assert.equal(cards.filter((card) => card.selected).length, 1);
+    assert.equal(cards.every((card) => card.hasBadges === false), true);
+
+    const metrics = helpers.performanceMetrics(legacyStatus);
+    assert.equal(metrics.length, 13);
+    assert.equal(metrics.every((card) => card.available === false), true);
+
+    const cohorts = helpers.cohortRows(legacyStatus);
+    assert.equal(cohorts.length, 3);
+    assert.equal(cohorts.every((row) => row.available === false && row.source === 'derived'), true);
+
+    // The existing v3.3/v3.4 sections are untouched by the analytics mapping.
+    const summary = helpers.summarize(legacyStatus);
+    assert.equal(summary.performance.available, false);
+    assert.equal(summary.aggression.available, false);
+
+    // Malformed/partial analytics payloads never throw.
+    const malformed = [
+      null,
+      undefined,
+      {},
+      { analytics: null },
+      { analytics: { periods: null, series: null, metrics: null } },
+      { engine: { analytics: 'garbage' } },
+      { analytics: { periods: { today: { pnlUsd: 'not-a-number' } }, series: { today: 'nope' }, metrics: { cohort: { aggressive: 'bad' } } } },
+    ];
+    for (const payload of malformed) {
+      assert.doesNotThrow(() => helpers.analyticsView(payload));
+      assert.doesNotThrow(() => helpers.periodCards(payload));
+      assert.doesNotThrow(() => helpers.analyticsSeriesPoints(payload, { period: '7d' }));
+      assert.doesNotThrow(() => helpers.performanceMetrics(payload));
+      assert.doesNotThrow(() => helpers.cohortRows(payload));
+      assert.doesNotThrow(() => helpers.botPerformanceRows(payload));
+    }
+  } finally {
+    loaded.restore();
+  }
+});
+
+test('v3.6 analytics mapping exposes no secrets and keeps the helper exports visible', async () => {
+  const loaded = await loadClientModule();
+  try {
+    const helpers = loaded.module.helpers;
+    for (const helperName of [
+      'analyticsView',
+      'periodCards',
+      'periodCard',
+      'analyticsSeriesPoints',
+      'seriesAxisLabel',
+      'performanceMetrics',
+      'cohortRows',
+      'deriveCohorts',
+      'botPerformanceRows',
+      'sortBotPerformanceRows',
+      'metricCard',
+      'normalizeMetrics',
+      'normalizePeriod',
+      'normalizeSeriesPoints',
+      'readAnalytics',
+      'fmtRatio',
+      'fmtPctAbs',
+      'fmtDuration',
+    ]) {
+      assert.equal(typeof helpers[helperName], 'function', `${helperName} helper must be exported`);
+    }
+    for (const constantName of ['ANALYTICS_PERIODS', 'PERIOD_LABEL_KEYS', 'COHORT_PROFILES', 'BOT_SORT_KEYS']) {
+      assert.ok(helpers[constantName], `${constantName} constant must be exported`);
+    }
+
+    const status = buildV36StatusPayload();
+    const serialized = JSON.stringify([
+      helpers.analyticsView(status),
+      helpers.periodCards(status),
+      helpers.analyticsSeriesPoints(status, { period: '48h' }),
+      helpers.performanceMetrics(status),
+      helpers.cohortRows(status),
+      helpers.botPerformanceRows(status, { period: '7d' }),
+    ]);
+    assert.equal(serialized.includes(SECRET), false);
+    assert.equal(serialized.includes(SECRET_TWO), false);
+    for (const secretKey of ['apiKeyId', 'secretKey', '"secrets"']) {
+      assert.equal(serialized.includes(secretKey), false, `analytics mapping must not leak ${secretKey}`);
+    }
+    // The analytics projection only carries contract fields — no raw status internals.
+    const view = helpers.analyticsView(status);
+    assert.equal(Object.hasOwn(view, 'secrets'), false);
+    assert.equal(Object.hasOwn(view, 'account'), false);
   } finally {
     loaded.restore();
   }

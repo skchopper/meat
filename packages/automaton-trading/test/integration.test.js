@@ -6103,6 +6103,374 @@ describe('v3.5 aggressive opportunistic fallback (proven cross-family specs)', (
   });
 });
 
+// ===========================================================================
+// v3.6 performance analytics (docs/PERFORMANCE-ANALYTICS.md): orchestrator wiring,
+// account-equity period P&L, ledger-fill transactions, sampling/persistence, trace
+// bootstrap, old-snapshot fallback and the no-fabricated-equity guards.
+// Independent verifier regressions (task-34); owner of this section: verifier.
+// ===========================================================================
+
+const V36_DAY_MS = 86_400_000;
+const V36_HOUR_MS = 3_600_000;
+const V36_CYCLE_MS = 5 * 60 * 1000;
+
+function v36AnalyticsPath(paths) {
+  return path.join(paths.stateDir, 'analytics.json');
+}
+
+function v36ReadAnalytics(paths) {
+  try {
+    return readJsonFile(v36AnalyticsPath(paths));
+  } catch {
+    return null;
+  }
+}
+
+/** Persist is fire-and-forget inside record(): poll briefly until the queued write lands. */
+async function v36WaitForAnalytics(paths, predicate, timeoutMs = 3000) {
+  const started = Date.now();
+  let disk = null;
+  while (Date.now() - started < timeoutMs) {
+    disk = v36ReadAnalytics(paths);
+    if (disk && predicate(disk)) return disk;
+    // eslint-disable-next-line no-await-in-loop
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  return disk;
+}
+
+/**
+ * Sim broker with a controllable BROKER account equity and an optional closed market clock.
+ * Equity is set by the test so period P&L can be asserted against the broker number while the
+ * ledger's own trading P&L is deliberately different (fairness check). `closed` makes every
+ * tick take the off-hours maintenance path (no synthetic orders), so the fixture is deterministic.
+ */
+function v36Broker(config, { seed = 6, equityUsd = 100000, closed = false, accountMissing = false } = {}) {
+  const state = { equityUsd, failAccount: false, accountMissing };
+  const base = createSimBroker(config, { seed, accountEquityUsd: equityUsd });
+  const broker = { ...base };
+  broker.getAccount = () => {
+    if (state.failAccount) throw new Error('simulated transient broker account failure');
+    if (state.accountMissing) return null;
+    return { ...base.getAccount(), equityUsd: state.equityUsd };
+  };
+  if (closed) {
+    broker.getClock = () => ({ isOpen: false, timestamp: 0, nextOpen: 0, nextClose: 0 });
+  }
+  return { broker, state };
+}
+
+describe('v3.6 performance analytics: status surface, account-equity P&L and ledger fills', () => {
+  it('exposes four periods + bounded series + summary-only engine.analytics; P&L is broker equity, not ledger trading P&L', async () => {
+    const env = makeEnv({ engine: { tradingHoursOnly: true } });
+    const clock = makeClock(T0);
+    const { broker, state: brokerState } = v36Broker(env.config, { equityUsd: 100000, closed: true });
+    const automaton = await createAutomaton({ config: env.config, paths: env.paths, broker, clock });
+    await automaton.init();
+    const internals = automaton._internals;
+
+    // Two deterministic round trips at T0: +$3 (winner) and -$2 (loser) => ledger trading P&L $1.
+    const [agentA, agentB] = internals.registry.alive();
+    const at = clock.now();
+    internals.ledger.applyFill(agentA.id, { symbol: 'AAPL', side: 'buy', qty: 1, priceUsd: 100, at });
+    internals.ledger.applyFill(agentA.id, { symbol: 'AAPL', side: 'sell', qty: 1, priceUsd: 103, at });
+    internals.ledger.applyFill(agentB.id, { symbol: 'MSFT', side: 'buy', qty: 1, priceUsd: 100, at });
+    internals.ledger.applyFill(agentB.id, { symbol: 'MSFT', side: 'sell', qty: 1, priceUsd: 98, at });
+    await internals.ledger.save();
+
+    brokerState.equityUsd = 100400; // broker-account gain, deliberately NOT the ledger's +$1
+    clock.advance(V36_CYCLE_MS);
+    const trace = await automaton.tick();
+    assert.equal(trace.tradingSkipped, true, 'closed market -> maintenance tick (no synthetic orders)');
+    const status = await automaton.status();
+
+    // ---- top-level analytics view shape -----------------------------------
+    assert.ok(status.analytics, 'top-level status.analytics must exist');
+    assert.deepEqual(Object.keys(status.analytics.periods).sort(), ['30d', '48h', '7d', 'today']);
+    for (const key of ['today', '48h', '7d', '30d']) {
+      const series = status.analytics.series[key];
+      assert.ok(Array.isArray(series) && series.length <= 240, key + ' series must be bounded to 240');
+      for (const point of series) {
+        assert.equal(Number.isFinite(point.atMs), true, 'series point atMs');
+        assert.equal(Number.isFinite(point.equityUsd), true, 'series point equity');
+        assert.equal(Number.isFinite(point.pnlUsd), true, 'series point pnl');
+        assert.equal(point.pnlUsd, round2(point.equityUsd - status.analytics.periods[key].startEquityUsd),
+          'series P&L is always equity minus the period start equity');
+      }
+    }
+    // ---- engine.analytics is the bounded summary --------------------------
+    assert.ok(status.engine.analytics, 'summarised engine.analytics must exist');
+    assert.equal(Object.hasOwn(status.engine.analytics, 'series'), false, 'engine summary must not duplicate the series');
+    assert.deepEqual(status.engine.analytics.periods, status.analytics.periods);
+    assert.ok(Buffer.byteLength(JSON.stringify(status)) < 1.5 * 1024 * 1024, 'status JSON must stay < 1.5MB');
+
+    // ---- period math from broker account equity ---------------------------
+    const account = broker.getAccount();
+    const today = status.analytics.periods.today;
+    assert.equal(status.analytics.current.equityUsd, account.equityUsd);
+    assert.equal(today.endEquityUsd, account.equityUsd);
+    assert.equal(today.startEquityUsd, 100000, 'period start = first stored account-equity point');
+    assert.equal(today.pnlUsd, 400, 'P&L = broker account equity delta');
+    assert.equal(today.pnlPct, 0.004, 'P&L % = delta / period-start equity');
+    assert.equal(status.analytics.current.tradingPnlUsd, 1, 'ledger trading P&L is reported separately');
+    assert.notEqual(today.pnlUsd, status.analytics.current.tradingPnlUsd, 'period P&L is NOT ledger trading P&L');
+    // ---- transactions = ledger fills, counted once (no double count) ------
+    assert.equal(today.transactions, 4, 'two buys + two sells, each counted once');
+    assert.equal(today.buyTransactions, 2);
+    assert.equal(today.sellTransactions, 2);
+    assert.equal(today.notionalUsd, 401, 'notional = 100 + 103 + 100 + 98');
+    assert.equal(today.wins, 1);
+    assert.equal(today.losses, 1);
+    assert.equal(today.breakeven, 2);
+    assert.equal(today.winRate, 0.5);
+    assert.equal(today.profitFactor, 1.5);
+    assert.equal(today.avgTradePnlUsd, 0.5);
+    assert.equal(today.activeAgents, 2);
+    assert.equal(today.partial, true, 'fresh history starts inside today: must be marked partial');
+    assert.equal(today.startAtSource, 'earliest');
+    assert.equal(status.analytics.stale, false, 'the tick just recorded a fresh sample');
+
+    // ---- series geometry: terminal point is the current broker equity ------
+    const series = status.analytics.series.today;
+    assert.equal(series.at(-1).atMs, clock.now());
+    assert.equal(series.at(-1).equityUsd, 100400);
+    assert.equal(series.at(-1).pnlUsd, 400);
+    assert.equal(series.at(-1).transactions, 4);
+    assert.equal(series.length, 2, 'stored sample + current terminal (no duplicate instant)');
+
+    // ---- analytics.json persistence (version 1, sorted, equity only) ------
+    const disk = await v36WaitForAnalytics(env.paths, (file) => file.points.length >= 2);
+    assert.equal(disk.version, 1);
+    assert.equal(disk.points.length, 2, 'init sample + this tick sample');
+    assert.deepEqual(disk.points.map((point) => point.equityUsd), [100000, 100400]);
+    assert.equal(disk.points.every((point) => point.equityUsd > 0), true);
+    assert.equal(
+      disk.points.every((point, index) => index === 0 || point.atMs > disk.points[index - 1].atMs),
+      true,
+      'persisted points are unique and ascending',
+    );
+    assert.equal(disk.points.every((point) => point.atMs >= clock.now() - 30 * V36_DAY_MS - V36_HOUR_MS), true);
+  });
+
+  it('samples once per analytics interval bucket and throttles persistence (no duplicates in memory or on disk)', async () => {
+    const env = makeEnv({ engine: { tradingHoursOnly: true } });
+    const clock = makeClock(T0);
+    const { broker, state } = v36Broker(env.config, { equityUsd: 100000, closed: true });
+    const automaton = await createAutomaton({ config: env.config, paths: env.paths, broker, clock });
+    await automaton.init();
+    const disk1 = await v36WaitForAnalytics(env.paths, (file) => file.points.length === 1);
+    assert.equal(disk1.points.length, 1, 'the init snapshot is persisted');
+    assert.equal(disk1.points[0].equityUsd, 100000);
+
+    clock.advance(V36_CYCLE_MS); // next 5-minute bucket
+    state.equityUsd = 100100;
+    await automaton.tick();
+    const disk2 = await v36WaitForAnalytics(env.paths, (file) => file.points.length === 2);
+    assert.equal(disk2.points.length, 2);
+    assert.equal(disk2.points[1].equityUsd, 100100);
+
+    // A second tick inside the same bucket updates the newest sample IN PLACE: no new point.
+    clock.advance(30_000);
+    state.equityUsd = 100150;
+    await automaton.tick();
+    const sameBucket = await automaton.status();
+    assert.equal(sameBucket.analytics.current.equityUsd, 100150, 'in-memory sample updated in place');
+    assert.equal(sameBucket.analytics.historyTo, new Date(clock.now()).toISOString());
+    assert.equal(v36ReadAnalytics(env.paths).points.length, 2, 'no persisted duplicate inside the same bucket');
+
+    // The next bucket appends exactly one sample and persists it (throttle: sample interval).
+    clock.advance(V36_CYCLE_MS);
+    state.equityUsd = 100200;
+    await automaton.tick();
+    const disk3 = await v36WaitForAnalytics(env.paths, (file) => file.points.length === 3);
+    assert.equal(disk3.points.length, 3);
+    // The same-bucket tick overwrote the second sample in place (100100 -> 100150) before persist.
+    assert.deepEqual(disk3.points.map((point) => point.equityUsd), [100000, 100150, 100200]);
+    assert.equal(
+      disk3.points.every((point, index) => index === 0 || point.atMs > disk3.points[index - 1].atMs),
+      true,
+      'no two samples may share an instant',
+    );
+    const finalStatus = await automaton.status();
+    assert.equal(finalStatus.analytics.series.today.length, 3);
+    assert.equal(finalStatus.analytics.sampleIntervalSec, 300);
+  });
+});
+
+describe('v3.6 performance analytics: trace bootstrap, partial periods and restart persistence', () => {
+  it('bootstraps from traces.jsonl (last 30d, 300s buckets), marks partial periods and keeps samples across restart', async () => {
+    const env = makeEnv({ population: { initial: 1, cap: 2 }, engine: { tradingHoursOnly: true } });
+    const clock = makeClock(T0);
+    const iso = (ms) => new Date(ms).toISOString();
+    const traceFile = env.paths.traces;
+    fs.mkdirSync(env.paths.stateDir, { recursive: true });
+    const traceLines = [
+      { at: iso(T0 - 31 * V36_DAY_MS), account: { equityUsd: 90000 } }, // older than 30d: pruned
+      { at: iso(T0 - 30 * V36_DAY_MS - V36_HOUR_MS), account: { equityUsd: 90001 } }, // older than 30d: pruned
+      { at: iso(T0 - 30 * V36_DAY_MS + 12 * V36_HOUR_MS), account: { equityUsd: 99000 } }, // historyFrom
+      { at: iso(T0 - 7 * V36_DAY_MS), account: { equityUsd: 99500 } }, // exact 7d start
+      { at: iso(T0 - 5 * V36_DAY_MS + 10_000), account: { equityUsd: 99960 } }, // same bucket as next
+      { at: iso(T0 - 5 * V36_DAY_MS + 20_000), account: { equityUsd: 99970 } }, // later row wins
+      { at: iso(T0 - 4 * V36_DAY_MS), atMs: T0 - 4 * V36_DAY_MS, equityUsd: 99950 }, // top-level equity accepted
+      { at: iso(T0 - 2 * V36_DAY_MS), account: { equityUsd: 100000 } }, // exact 48h start
+      { at: iso(T0 - 2 * V36_DAY_MS), account: null }, // duplicate instant without equity: ignored
+      { at: iso(T0 - V36_DAY_MS), account: { equityUsd: 100500 } }, // last point before today 00:00 UTC
+      { at: iso(T0 + V36_HOUR_MS), account: { equityUsd: 99999 } }, // future: ignored
+      '{"at":"not-valid-json",', // corrupt line: ignored
+    ];
+    fs.writeFileSync(traceFile, traceLines.map((line) => (typeof line === 'string' ? line : JSON.stringify(line))).join('\n') + '\n');
+
+    const { broker } = v36Broker(env.config, { equityUsd: 101000, closed: true });
+    const automaton = await createAutomaton({ config: env.config, paths: env.paths, broker, clock });
+    await automaton.init();
+    const status = await automaton.status();
+    const a = status.analytics;
+    assert.ok(a, 'bootstrap must produce an analytics view');
+    assert.equal(a.historyFrom, iso(T0 - 30 * V36_DAY_MS + 12 * V36_HOUR_MS), 'historyFrom = earliest retained trace point');
+    assert.equal(a.historyTo, iso(T0), 'init adds the current account-equity sample');
+    assert.equal(a.stale, false);
+
+    const expect = {
+      today: { start: 100500, pnl: 500, pct: 0.005, partial: false, source: 'point' },
+      '48h': { start: 100000, pnl: 1000, pct: 0.01, partial: false, source: 'point' },
+      '7d': { start: 99500, pnl: 1500, pct: 0.0151, partial: false, source: 'point' },
+      '30d': { start: 99000, pnl: 2000, pct: 0.0202, partial: true, source: 'earliest' },
+    };
+    for (const [key, want] of Object.entries(expect)) {
+      const got = a.periods[key];
+      assert.equal(got.startEquityUsd, want.start, key + ' start equity');
+      assert.equal(got.pnlUsd, want.pnl, key + ' P&L = account equity end-start');
+      assert.equal(got.pnlPct, want.pct, key + ' P&L %');
+      assert.equal(got.partial, want.partial, key + ' partial flag');
+      assert.equal(got.startAtSource, want.source, key + ' start source');
+      assert.equal(got.endEquityUsd, 101000);
+      assert.equal(got.transactions, 0, key + ' must not invent transactions');
+    }
+    // 7d anchor is the stored point exactly at the period start; terminal is the current equity.
+    const seven = a.series['7d'];
+    assert.equal(seven[0].atMs, T0 - 7 * V36_DAY_MS);
+    assert.equal(seven[0].equityUsd, 99500);
+    assert.equal(seven.at(-1).equityUsd, 101000);
+    // 30d has no point at/before its start: no synthetic anchor earlier than the data.
+    assert.equal(a.series['30d'][0].atMs, a.historyFromMs);
+    assert.equal(a.series['30d'].length, 7, 'six bootstrapped points + current sample');
+
+    // Bootstrap persisted its points immediately (survives a restart even before a tick).
+    const bootDisk = await v36WaitForAnalytics(env.paths, (file) => file.points.length >= 6);
+    assert.equal(bootDisk.version, 1);
+    assert.equal(bootDisk.points.length, 6, 'six retained trace samples persisted by load()');
+    assert.equal(bootDisk.source, 'bootstrap');
+    assert.equal(bootDisk.points.every((point) => point.atMs > T0 - 30 * V36_DAY_MS - V36_HOUR_MS), true, '30d pruning');
+
+    // ---- restart: persisted points win (no re-bootstrap), one new sample appends ----
+    clock.advance(V36_CYCLE_MS);
+    const { broker: broker2 } = v36Broker(env.config, { equityUsd: 101200, closed: true });
+    const automaton2 = await createAutomaton({ config: env.config, paths: env.paths, broker: broker2, clock });
+    await automaton2.init();
+    await automaton2.tick();
+    const restarted = await automaton2.status();
+    const restartDisk = await v36WaitForAnalytics(env.paths, (file) => file.points.length === 7);
+    assert.equal(restartDisk.points.length, 7, '6 bootstrapped + init sample; the tick at the same instant updates it in place');
+    assert.equal(restartDisk.points.at(-1).equityUsd, 101200);
+    assert.equal(restarted.analytics.historyTo, new Date(clock.now()).toISOString());
+    assert.equal(
+      restartDisk.points.every((point, index) => index === 0 || point.atMs > restartDisk.points[index - 1].atMs),
+      true,
+    );
+    assert.equal(restarted.analytics.periods.today.pnlUsd, 700, 'today = 101200 - 100500');
+    assert.equal(restarted.analytics.periods['48h'].pnlUsd, 1200, '48h = 101200 - 100000');
+    assert.equal(restarted.analytics.periods['7d'].pnlUsd, 1700, '7d = 101200 - 99500');
+    assert.equal(restarted.analytics.periods['30d'].pnlUsd, 2200, '30d = 101200 - 99000 (earliest)');
+    assert.equal(restarted.analytics.periods['30d'].partial, true);
+  });
+});
+
+describe('v3.6 performance analytics: no fabricated equity / no bogus P&L (verifier regressions)', () => {
+  it('refreshSnapshot() before the first tick reuses the last account equity and never records $0', async () => {
+    const env = makeEnv();
+    const clock = makeClock(T0);
+    const { broker } = v36Broker(env.config, { equityUsd: 100000 }); // market open: no tick yet
+    const automaton = await createAutomaton({ config: env.config, paths: env.paths, broker, clock });
+    await automaton.init();
+    // Precondition of the defect: before the first tick there is no last treasury/account snapshot.
+    assert.equal(automaton._internals.state.lastTreasury, null);
+    const snapshot = await automaton.refreshSnapshot();
+    assert.ok(snapshot.analytics, 'the view is still served from the last known equity');
+    assert.equal(snapshot.analytics.current.equityUsd, 100000, 'last known account equity, never $0');
+    assert.equal(snapshot.analytics.periods.today.pnlUsd, 0, 'no fabricated -100% P&L');
+    assert.equal(snapshot.analytics.periods.today.pnlPct, 0);
+    assert.ok(snapshot.analytics.periods.today.pnlUsd > -1000);
+    const disk = await v36WaitForAnalytics(env.paths, (file) => file.points.length >= 1);
+    assert.equal(disk.points.some((point) => point.equityUsd === 0), false, 'no $0 equity sample may persist');
+    assert.equal(disk.points.every((point) => point.equityUsd === 100000), true);
+    const status = await automaton.status();
+    assert.equal(status.analytics.current.equityUsd, 100000);
+    assert.equal(status.analytics.periods['7d'].pnlUsd, 0);
+  });
+
+  it('an off-hours tick whose broker account fetch fails keeps the last equity (no -100% P&L)', async () => {
+    const env = makeEnv({ engine: { tradingHoursOnly: true } });
+    const clock = makeClock(T0);
+    const { broker, state } = v36Broker(env.config, { equityUsd: 100000, closed: true });
+    const automaton = await createAutomaton({ config: env.config, paths: env.paths, broker, clock });
+    await automaton.init();
+    await v36WaitForAnalytics(env.paths, (file) => file.points.length === 1);
+    state.failAccount = true; // transient broker/network failure while the market is closed
+    clock.advance(V36_CYCLE_MS);
+    const trace = await automaton.tick();
+    assert.equal(trace.tradingSkipped, true);
+    const status = await automaton.status();
+    assert.ok(status.analytics, 'the last known analytics view must still be served');
+    assert.equal(status.analytics.current.equityUsd, 100000);
+    assert.equal(status.analytics.periods.today.pnlUsd, 0, 'no fabricated loss from a missing account');
+    assert.ok(status.analytics.periods.today.pnlUsd > -1000);
+    const disk = await v36WaitForAnalytics(env.paths, (file) => file.points.length >= 1);
+    assert.equal(disk.points.some((point) => point.equityUsd === 0), false);
+  });
+
+  it('no history and no valid broker account -> analytics omitted (never invented)', async () => {
+    // population.initial=0: with no broker account there is no equity to fund a genesis population
+    // (seedGenesis correctly refuses) — the point here is the analytics view, so keep it empty.
+    const env = makeEnv({ population: { initial: 0, cap: 2 } });
+    const clock = makeClock(T0);
+    const { broker } = v36Broker(env.config, { equityUsd: 100000, accountMissing: true });
+    const automaton = await createAutomaton({ config: env.config, paths: env.paths, broker, clock });
+    await automaton.init();
+    const status = await automaton.status();
+    assert.equal(status.analytics, null, 'nothing fair to report -> null, the UI shows legacy/last-data');
+    assert.equal(status.engine.analytics, null);
+    assert.equal(fs.existsSync(v36AnalyticsPath(env.paths)), false, 'no analytics.json is fabricated');
+  });
+});
+
+describe('v3.6 performance analytics: engine stopped / old-snapshot fallback', () => {
+  it('status() serves the persisted snapshot; a pre-v3.6 snapshot has no analytics (UI legacy)', async () => {
+    const env = makeEnv();
+    const clock = makeClock(T0);
+    fs.mkdirSync(env.paths.stateDir, { recursive: true });
+    const legacy = {
+      at: new Date(T0).toISOString(),
+      mode: 'paper',
+      engine: { running: false, ticks: 7, errors: 0 },
+      account: { equityUsd: 1994.98 },
+      treasury: null,
+      population: { total: 1, alive: 1, dead: 0, condemned: 0, cap: 4, byGeneration: {} },
+      agents: [],
+      halted: false,
+      haltReasons: [],
+    };
+    fs.writeFileSync(env.paths.stateFile, JSON.stringify(legacy), 'utf8');
+    const broker = createSimBroker(env.config, { seed: 6, accountEquityUsd: 100000, clock });
+    const automaton = await createAutomaton({ config: env.config, paths: env.paths, broker, clock });
+    const status = await automaton.status(); // before init(): exactly what a stopped engine serves
+    assert.equal(status.at, legacy.at);
+    assert.equal(status.engine.ticks, 7);
+    assert.equal(Object.hasOwn(status, 'analytics'), false, 'old snapshots carry no analytics: the UI degrades to legacy');
+    assert.equal(Object.hasOwn(status.engine, 'analytics'), false);
+    assert.equal(automaton.isRunning(), false);
+  });
+});
+
 
 
 

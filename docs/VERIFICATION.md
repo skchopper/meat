@@ -1769,3 +1769,263 @@ security 76, plugin 52.** **Verified as a paper/sim v3.5 capability: the running
 predates v3.5 (restart pending), the market has been closed since 11/25 so no fresh hypotheses/sizing
 have fired live, the UI does not render the fallback flag, and fallback strategy drift, the 15–50%
 order target and the 50%-annual return remain measured expectations, not guarantees.**
+
+## 14. v3.6 performance analytics (Today/48H/7D/30D P&L, transactions, status/UI) — independent verification (2026-12-06)
+
+This round independently verifies `docs/PERFORMANCE-ANALYTICS.md` (v3.6): the persistent
+account-equity analytics history (`src/analytics.js`, new), the orchestrator/status wiring
+(top-level `status.analytics` + bounded `engine.analytics`), the new main-Overview Performance UI
+(`client.js`), config defaults/validation and the security/fairness claims. The verifier did **not**
+edit `src/`, config, orchestrator or client; the only changed files are `test/integration.test.js`
+(+7 tests), `test/security.test.js` (+7 tests) and this section. The verifier implemented the expected
+trace parsing, period math and fill counting **independently** (`%TEMP%` probes, not added to the repo)
+and compared them with the module output; the real live state was only ever copied read-only to
+`%TEMP%` (live `automaton-data/` mtimes unchanged, no `analytics.json` written there).
+
+**One real behavioural defect (P1, fabricated P&L) was found by this verification, reported to the
+Lead, fixed in `src/orchestrator.js` during the round and re-verified here (§14.5).**
+
+### 14.1 Reproduce
+
+```powershell
+cd packages/automaton-trading
+node test/analytics.test.js     # 39 (new v3.6 module suite)
+node test/integration.test.js   # 117 (110 + 7 verifier v3.6 regressions)
+node test/security.test.js      # 83 (76 + 7 verifier v3.6 regressions)
+node test/plugin.test.js        # 58 (v3.6 UI mappings)
+node test/mortality.test.js     # 91 = 90 pass + 1 env-gated live-copy skip
+node test/market.test.js        # 56
+node test/research.test.js      # 13
+node test/rankings.test.js      # 29
+node test/control.test.js       # 19
+node test/bot-agent.test.js     # 9
+node test/instruments.test.js   # 7
+```
+
+The sandbox still blocks `node --test <file>` (`spawn EPERM`), so each file runs directly. The
+verifier's independent live-state check was: copy `automaton-data/` (traces 61,834,706 B / 12,611
+lines, ledger 31,604,610 B, registry 30 agents = 28 alive + 2 dead, account equity $1,994.98, status
+snapshot 2026-12-02T12:01:27Z) to `%TEMP%`, parse `traces.jsonl` and `ledger.json` in a separate
+script, then drive `createAnalytics()`/`createAutomaton()` against the copy. No network, no live
+writes.
+
+### 14.2 Results (fresh runs, 2026-12-06; every process exit code 0)
+
+| suite | tests | pass | skip | fail |
+| --- | --- | --- | --- | --- |
+| analytics (`test/analytics.test.js`) | 39 | 39 | 0 | 0 |
+| integration (`test/integration.test.js`) | 117 | 117 | 0 | 0 |
+| security (`test/security.test.js`) | 83 | 83 | 0 | 0 |
+| plugin (`test/plugin.test.js`) | 58 | 58 | 0 | 0 |
+| mortality (`test/mortality.test.js`) | 91 | 90 | 1 | 0 |
+| market (`test/market.test.js`) | 56 | 56 | 0 | 0 |
+| research (`test/research.test.js`) | 13 | 13 | 0 | 0 |
+| rankings (`test/rankings.test.js`) | 29 | 29 | 0 | 0 |
+| control (`test/control.test.js`) | 19 | 19 | 0 | 0 |
+| bot-agent (`test/bot-agent.test.js`) | 9 | 9 | 0 | 0 |
+| instruments (`test/instruments.test.js`) | 7 | 7 | 0 | 0 |
+| **total** | **521** | **520** | **1** | **0** |
+
+The delivered v3.6 baseline was reproduced exactly before the verifier's additions: **507 tests, 506
+pass, 1 env-gated skip, 0 fail** (analytics 39, plugin 58, integration 110, security 76, mortality 91,
+market 56, research 13, rankings 29, control 19, bot-agent 9, instruments 7). This round adds **14
+pass-only regression tests** (7 integration, 7 security); the only skip is the unchanged
+`AUTOMATON_LIVE_DRY_RUN` mortality live-copy gate.
+
+### 14.3 Independent live-state-copy verification (read-only, 2026-12-06)
+
+Because the real engine stopped on 2026-12-02 and has not been restarted with v3.6, the smoke used
+`nowMs = 2026-12-06T12:30:00Z` (real current UTC at run time). The Lead's smoke numbers were also
+reproduced exactly at the engine-stop reference `nowMs = 2026-12-02T13:00:00Z`.
+
+**Bootstrap/point count (the 1,450-vs-1,139 difference is only the reference `now`):**
+
+| nowMs | equity rows in 30d window | 300 s buckets → points | load() time |
+| --- | --- | --- | --- |
+| 2026-12-02T13:00:00Z (engine-stop time; Lead smoke) | 4,792 | **1,450** | — |
+| 2026-12-06T12:30:00Z (real current UTC; this round) | 3,700 | **1,139** | 243 ms module load / 971–1,224 ms full `init()` |
+
+Independent trace parse (12,611 lines): 4,586 rows without `account.equityUsd` skipped, 4,325 rows
+older than 30 days pruned, 0 malformed lines, future rows rejected; the module's point count/first/last
+equity matched the independent bucketisation exactly (3,700 rows → 1,139 unique 300 s buckets). Full
+`createAutomaton().init()` on the 61 MB copy took **971–1,224 ms** (including ledger/registry load),
+well inside the contract's "parsing once at init is acceptable".
+
+**Period summaries (identical for both reference nows; current broker equity $1,994.98):**
+
+| period | start equity | P&L $ | P&L % | transactions | buys/sells | notional | partial | series |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Today (00:00 UTC) | $1,996.36 (point 2026-12-01T20:59:07Z) | **−$1.38** | −0.07% | 0 | 0/0 | $0 | false | 2 |
+| 48H | $1,996.36 | **−$1.38** | −0.07% | 0 | 0/0 | $0 | false | 2 |
+| 7D | $1,998.58 (point exactly at start) | **−$3.60** | −0.18% | **686** | 338/348 | $11,699.87 | false | 159 |
+| 30D | $1,999.93 (earliest stored point) | **−$4.95** | −0.25% | **1,563** | 803/760 | $23,097.50 | **true** | 240 (cap) |
+
+The independent reimplementation of the period math (last point at/before each UTC/rolling start,
+end = current broker equity, fills in `[start, now]`) matched **all** fields: P&L $/%, start/end
+equity, `startAtSource`, partial, transactions, buy/sell split, notional, wins/losses/breakeven,
+winRate, profitFactor, avgTradePnl, activeAgents, `historyFrom`, `historyTo` and staleness. 30D
+`historyFrom = 2026-11-06T14:39:59.999Z` — ~2 h 10 m after the 30D window start, hence `partial:true`
+with `startAtSource:'earliest'`; the other periods have a point at/before their start
+(`startAtSource:'point'`) and are not partial. `stale:true` with `staleSeconds 401,453` (~4.65 d,
+newest equity point 2026-12-01T20:59:07Z); the last `traces.jsonl` row (2026-12-02T12:01:25Z) has
+`account:null` and is correctly skipped. 30D metrics: **256W/296L (winRate 0.4638), profitFactor
+0.5706, avgTradePnl −$0.02, maxDrawdown 1.31%, activeAgents 24/30; 7d active/idle 18/10**;
+cohort aggressive 10 bots −$18.69/−2.47%, balanced 13 −$30.77/−4.31%, conservative 5 −$9.51/−3.80%;
+best `Breakout SOFI` +$7.68/122 tx, worst `Breakout AMD`; `fallbackSpecs 10`; policy stances
+0/0/0 + 28 `missing` (bot-agents have no LLM policy in this state). No fabricated values were found.
+
+**Series:** every period ends at the current broker equity (terminal `pnlUsd` == period P&L) and is
+capped ≤240 (30D = 240, a 3-hour visual stride); series points are strictly ascending, carry
+`pnlUsd == equity − startEquity`, non-decreasing cumulative `transactions` reaching the period total,
+an anchor point at the period start for `startAtSource:'point'` periods, and no anchor earlier than the
+data for partial periods. `file size`: top-level `status.analytics` 56,084 B, `engine.analytics`
+5,489 B (summary only — no `series` key), whole `status` JSON **993,900 B = 0.95 MB** (< 1.5 MB
+budget); both tiers carry identical period/metrics values.
+
+**Transactions counted once:** the view's period transactions equal the raw `ledger.json` fill count
+in the window with the engine's 200-fills/agent cap applied (0 / 0 / 686 / 1,563); the live ledger's
+largest per-agent fill count is 124 (<200), so this dataset is **not** truncated by the cap (the
+structural caveat remains, §14.6).
+
+**Persistence/bootstrap/sampling:** `stateDir/analytics.json` is written version 1 with 1,139 sorted,
+deduplicated bootstrap points pruned to ≤30 d+1 h; a fresh engine instance on the same copy loaded the
+persisted points (no re-bootstrap — no duplicate points) and appended exactly one new sample after a
+clock advance (+1 h): 1,139 → 1,140. A second `refreshSnapshot()` inside the same 5-minute sample
+bucket did **not** append or persist a point (in-place update/throttle). A restart with the sample
+already current and the same clock instant also does not duplicate. The 30-day prune drops pre-window
+rows.
+
+**UI contract on the real status payload** (real `client.js` helpers, React stub — no browser):
+4 period cards (−$1.38/−0.1%/0 tx; −$3.60/−0.2%/686; −$4.95/−0.3%/1,563 + partial badge; selected
+period clickable), 7D chart with 159 points, line+area paths, zero-line, x/y ticks and last P&L
+−$3.60, 13 metric cards (winRate +46.4%, PF 0.57, avg −$0.02, maxDD 1.3%, active 18 / idle 10,
+transactions 1,563, fallback 10, best/worst bots), cohort rows sourced from `analytics.metrics.cohort`
+(10/−2.5%, 13/−4.3%, 5/−3.8%), 30-row sortable leaderboard (name-asc and P&L-desc verified; lifetime
+P&L explicitly marked), no `NaN`/`undefined`. The **real pre-v3.6 live `state.json`** (the currently
+running process) has no `analytics` key → the UI helper returns `available:false, legacy:true`, dashes
+and an explicit "analytics not reported yet" state (never invented numbers). No credential material
+appears in `status.analytics`.
+
+### 14.4 Contract §1 claims verified
+
+- **P&L $ = broker account equity delta**, not ledger trading P&L and not reward/aggressive capital:
+  on the live copy, changing only `current.tradingPnlUsd`/`capitalUsd` to 9999 left every period P&L
+  unchanged; deterministically, a +$400 broker-equity move with a +$1 ledger trading P&L reported
+  `today.pnlUsd = 400` (and `current.tradingPnlUsd = 1`); the security suite shows virtual reward /
+  aggressive capital of 999,999 and ledger trading P&L of 999,999 cannot move P&L (only the equity
+  delta: 0 / −$100).
+- **P&L % = delta / start equity** (fraction): verified exactly in all periods
+  (e.g. 400/100,000 = 0.004; −1.38/1,996.36 = −0.0007; 7D −0.0018; 30D −0.0025).
+- **Transactions = ledger fill events** (buys+sells, option legs included): 686 / 1,563 on the live
+  copy, buy/sell split and notional independently reproduced from `ledger.json`; missing
+  `side`/`agentId` tolerated (unit + hostile-input tests) — they still count.
+- **Today = 00:00 UTC**, 48H/7D/30D rolling: exact-boundary tests (start-equity point exactly at the
+  boundary; a point before UTC midnight chosen for Today; row at `start − 1 ms` excluded).
+- **Partial/stale:** history starting inside a period is `partial:true` with `historyFrom` (live 30D,
+  deterministic 30D) and an empty/corrupt trace yields an empty history marked partial rather than
+  invented values (unit suite + bootstrap test ignoring corrupt/future/no-equity rows); stale is
+  reported with `staleSeconds` when the newest point is older than the grace window.
+- **Series ≤240/period**, anchor + terminal current point, deterministic SVG geometry (line/area,
+  zero line, axes, transaction bars) and empty/legacy states — verified in unit, integration and
+  plugin suites and against the real payload.
+- **Status/persistence:** top-level full view + summary-only `engine.analytics`; bounded status size;
+  `analytics.json` version-1 bootstrap/prune/sampling/throttle/no-double-count; restart keeps samples;
+  a stopped engine's `status()` serves the persisted snapshot (a pre-v3.6 snapshot degrades to legacy)
+  and never rebuilds a fabricated one.
+- **Security:** `src/analytics.js` imports only `node:fs`/`node:path`/`node:readline` + local
+  `contracts.js`/`util.js`; no `process.env`/network/broker/order/credential API (comment-stripped
+  source scan + runtime surface check); the instance exposes only
+  `load/record/view/save/getState/flush/stats/path`; persisted points hold only derived account
+  numbers; hostile fill/agent JSON cannot pollute `Object.prototype` or smuggle fields; `TOOL_NAMES`
+  is still 10 and `index.js` does not import the analytics module (v3.6 adds no tool/route/order
+  surface). Analytics config is type/range validated (`enabled` boolean, `sampleIntervalSec` 30–86,400,
+  default 300).
+
+### 14.5 Defect found this round (P1, fixed by the Lead, re-verified)
+
+**D-V36-1 (critical, fabricated −100% P&L; fixed 2026-12-06).** When the broker account was
+unavailable, `buildSnapshot()` still called `analytics.record()` with
+`accountEquityUsd: Number(account?.equityUsd) || 0`, and the module (correctly) treats `0` as a valid
+finite equity, so it persisted an **equity $0 sample**; every period then reported a ~−$2,000
+(−100%) loss and the chart dropped to zero. Repro (pre-fix, on the read-only live copy): after
+`init()`, an operator settings change (`POST /automaton/control` → `set-research-settings`/
+`set-reward-settings` → `updateResearchSettings`/`updateRewardSettings` → `refreshSnapshot()`) before
+the first tick passes `account:null` (`state.lastTreasury` is null), and additionally the off-hours
+maintenance tick (`tradingHoursOnly:true`, closed market) catches a transient
+`broker.getAccount()` failure and also passes `account:null`. Observed pre-fix:
+`status.analytics.current.equityUsd = 0`, `periods.today.pnlUsd = −1,996.36`, `pnlPct = −1`, series
+tail `{equityUsd:0, pnlUsd:−1,996.36, pnlPct:−1}`, and the bogus points (13:31Z/13:41Z) were
+persisted to `analytics.json`. **Fix (Lead, `src/orchestrator.js`):** only record when broker equity is
+finite **and > 0**; when the account is unavailable reuse the last persisted point's equity/exposure
+for the view (never record), and when neither exists emit `analytics: null` (UI legacy/last-data);
+also removed the unused `analyticsSnapshot()` helper and the unused `config.analytics.historyDays`
+(30-day retention is fixed by the contract; the module never read it). **Re-verified:** repro A now
+reports `current.equityUsd = 1,994.98`, `today.pnlUsd = −1.38` (the fair last-known-equity value) and
+**zero** equity=0 points in memory/disk; repro B identical; no-history + no-account yields
+`status.analytics = null` and no `analytics.json`. Covered by three pass-only integration regressions
+(`v3.6 performance analytics: no fabricated equity / no bogus P&L (verifier regressions)`).
+
+No other behavioural defect was found. Doc nits reported to the Lead: the root `README.md` "Status
+(this build)" block still cited the v3.5 counts (10 suites / plugin 52 / 462 tests / plugin "46 tests")
+instead of the v3.6 counts, `CHANGELOG.md` v3.6 says "full suite counts below" without the counts
+line, and `analytics.historyDays` was validated/exposed but unused (removed by the Lead). `docs/`
+count lines in older release sections (INSTRUMENTS/PORTFOLIO/FAIR-PNL) are historical snapshots and
+were left as-is.
+
+### 14.6 Remaining gaps (explicit — NOT verified)
+
+1. **The live Host has not been restarted with v3.6.** The running process is pre-v3.6 (its
+   `state.json` 2026-12-02T12:01:27Z has no `analytics` key) and the live `automaton-data/` still has
+   **no `analytics.json`**; the live files were intentionally untouched. Real live bootstrap (61 MB
+   traces) and live sampling therefore remain to be observed after the next restart.
+2. **Browser/visual UI not verified.** The plugin suite (58/58) and the verifier's real-status helper
+   run exercise the pure projection + SVG geometry without React/DOM; no rendered browser check,
+   hover/tooltip interaction, theme-token appearance or responsive layout was performed.
+3. **30D transactions can be structurally partial.** `collectFills()` reads
+   `ledger.history(id, {limit:200})`, so an agent with >200 fills loses older fills for long windows
+   (documented). On the current live data the max is 124 fills/agent, so the measured 686/1,563 are
+   exact; this was not stress-tested with a cap-hitting ledger, and the analytics history itself only
+   starts when the feature first runs / traces are retained.
+4. **Today is UTC, not the operator/market day.** A "Today" card at 20:00 ET includes the next UTC
+   day's first hours; the contract documents UTC, but no operator study of the mismatch was made.
+5. **No per-agent period P&L.** The contract's optional `agent.performance {today,48h,7d,30d}` is not
+   implemented: `buildSnapshot()` does not attach per-agent period analytics, so the bot leaderboard
+   shows lifetime trading P&L (explicitly marked "lifetime") with idle/fallback markers, not period
+   P&L per bot.
+6. **No multi-week/statistical study.** Sharpe/volatility are derived from daily equity rows sampled
+   every 5 minutes (with flat days while the engine is stopped), maxDrawdown is 30-day/sampled only,
+   and no multi-week evaluation of whether the displayed metrics (win rate/PF/cohort returns) are
+   actionable was done. Intra-5-minute peaks (drawdown/trade timing) are invisible; the 240-point
+   series cap downsamples 30D to ~3 h resolution.
+7. **The `stale` flag is frozen in a persisted snapshot.** `status()` serves the last snapshot written
+   by the engine, so while the engine is stopped `staleSeconds` does not grow (the UI compensates by
+   displaying "last data" from `historyTo` client-side). A strict reading of "older than the current
+   status tick" is only met when a tick rebuilds the snapshot.
+8. **No larger-file/benchmark stress test.** 61 MB / 12,611 lines measured at 243 ms load and 971–1,224
+   ms init; the `MAX_TRACE_BUCKETS` memory guard and multi-hundred-MB trace files were not exercised.
+9. **No real broker/adverse-condition test.** All checks used the deterministic SIM broker/stub
+   account (`equityUsd` overridden per test) or the read-only live copy; Alpaca paper/live behaviour
+   (account fetch failure timing, equity rounding while positions are open) was simulated, not lived.
+10. **Doc-count housekeeping:** the root README/CHANGELOG counts were stale at verification time (the
+    Lead scheduled an update after this round); with the verifier's 14 added tests the correct total is
+    **521 tests, 520 pass, 1 env-gated skip, 0 fail** (integration 117, security 83, analytics 39,
+    plugin 58).
+
+### 14.7 Verdict (v3.6)
+
+The v3.6 performance analytics capability is **real and contract-conforming as a paper/sim
+capability**: a persistent 30-day account-equity history is bootstrapped from the existing 61 MB
+trace history (1,450 points at the engine-stop time / 1,139 at the real current time, ~0.24 s module
+load), sampled every 5 minutes, pruned, persisted and exposed as a bounded status view; Today/48H/7D/30D
+P&L is strictly the broker-account-equity delta (reward/aggressive capital and ledger trading P&L are
+excluded, % is vs period-start equity) and transactions are ledger fills counted once; partial and
+stale states are reported rather than hidden; the main-Overview UI projection renders cards, a
+cumulative P&L SVG chart, 13 metric cards, cohort rows and a sortable bot leaderboard against the real
+status payload, and degrades safely for pre-v3.6 snapshots. On the real historical state it reports
+today −$1.38 (0 tx), 48H −$1.38, 7D −$3.60/686 tx, 30D −$4.95/1,563 tx (partial), winRate 46.38%,
+profit factor 0.5706, 30D max drawdown 1.31%, 18 active/10 idle bots. One P1 fabrication defect (a
+missing broker account manufactured a $0 equity sample and −100% P&L) was found by this verification,
+fixed by the Lead and re-verified with pass-only regressions; no other behavioural defect was found.
+**521 tests, 520 pass, 1 env-gated skip, 0 fail; analytics 39, plugin 58, integration 117, security 83.**
+Not verified: live Host restart, browser rendering, per-agent period P&L, multi-week metric study, and
+cap-hitting fill histories.

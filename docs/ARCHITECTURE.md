@@ -155,6 +155,19 @@ the same 18 brakes. A one-time performance baseline and 50%-annual target view e
 trading return/pace for the operator; the target is informational and never overrides risk. Contract:
 `docs/AGGRESSIVE-GROWTH.md`; ops: `docs/RUNBOOK.md` §8h.
 
+### Performance analytics history (v3.6)
+
+A compact, persisted account-equity history (`stateDir/analytics.json`, 30-day retention, sampled every
+five minutes) powers Today/48H/7D/30D performance summaries. It is bootstrapped from the existing
+`traces.jsonl` equity snapshots and ledger fills on first load, then extended by each cycle. Period P&L is
+strictly **broker account equity delta** (virtual rewards/aggressive capital never count), percentage is
+against period-start equity, and transactions are ledger fills. The analytics module also derives win
+rate, profit factor, average trade P&L, max drawdown, Sharpe/volatility, capital utilisation, active/idle
+bots, cohort statistics and best/worst agents. `status.analytics` carries the full view (bounded series
+≤240/period) while `status.engine.analytics` carries the summary; the main Overview renders period cards,
+an inline SVG cumulative P&L chart, metric cards, cohort comparison and bot leaderboard. Contract:
+`docs/PERFORMANCE-ANALYTICS.md`; ops: `docs/RUNBOOK.md` §8j.
+
 ### Multi-instrument execution (v3.0)
 
 The population may express a strategy through more than long stock: **short stock, long calls/puts,

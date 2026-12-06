@@ -59,6 +59,7 @@ import * as registryModule from '../src/registry.js';
 import { createReplicator, MUTABLE_FIELDS } from '../src/replicator.js';
 import { createReaper } from '../src/reaper.js';
 import { createTreasurer, deriveInstrumentPermissions } from '../src/treasurer.js';
+import { createAnalytics, ANALYTICS_PERIODS } from '../src/analytics.js';
 import { createAutomaton } from '../src/orchestrator.js';
 import { ENGINE_ENTRY, createEngine } from '../src/engine.js';
 import { apply, TOOL_NAMES, MARKET_PATH, ROUTE_PATH, CONTROL_PATH } from '../index.js';
@@ -3068,6 +3069,212 @@ describe('v3.5 sizing/fallback security: validated config, no brake/cap bypass, 
     assert.equal(view.aggression.profiles.aggressive.allowOpportunisticFallback, true);
     assert.equal('credentials' in view, false);
     assert.equal(JSON.stringify(view).includes('ALPACA_API_SECRET_KEY'), false);
+  });
+});
+
+// ===========================================================================
+// v3.6 performance analytics (docs/PERFORMANCE-ANALYTICS.md): the new module must
+// stay a pure read model — no broker/order/network/env surface, no credential or raw
+// account leakage, tolerant of hostile input, and P&L strictly from broker account
+// equity (virtual reward/aggressive capital and ledger trading P&L can never fake it).
+// ===========================================================================
+
+const V36_SECRET = 'AKIA-V36-SECRET-DO-NOT-LEAK';
+
+function v36AnalyticsDir(label) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atm-security-v36-' + label + '-'));
+  createdDirs.push(dir);
+  return dir;
+}
+
+function v36Analytics(dir, overrides = {}) {
+  return createAnalytics({
+    paths: { stateDir: dir },
+    config: {
+      paths: { stateDir: dir },
+      cycleIntervalSec: 300,
+      analytics: { sampleIntervalSec: 300, ...(overrides.analytics ?? {}) },
+    },
+    clock: { now: () => T0, iso: () => new Date(T0).toISOString() },
+  });
+}
+
+describe('v3.6 analytics security: pure module, no secret exposure, no new broker/order/tool surface', () => {
+  it('src/analytics.js imports only node fs/path/readline + local contracts/util and never touches network/env/broker', () => {
+    const source = fs.readFileSync(path.join(PKG_ROOT, 'src', 'analytics.js'), 'utf8');
+    const imports = [...source.matchAll(/from\s+'([^']+)'/g)].map((match) => match[1]).sort();
+    assert.deepEqual(imports, ['./contracts.js', './util.js', 'node:fs', 'node:path', 'node:readline']);
+    // Scan CODE only: the header comment legitimately says it never reads process.env.
+    const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+    for (const forbidden of [
+      'process.env', 'fetch(', 'node:http', 'node:https', 'node:net', 'node:tls', 'child_process',
+      'placeOrder', 'submitOrder', 'cancelOrder', 'withdraw', 'resolveCredentials', 'getAccount',
+      'ALPACA_', 'apiKey', 'accessToken',
+    ]) {
+      assert.equal(code.includes(forbidden), false, 'analytics.js must not reference ' + forbidden);
+    }
+    assert.deepEqual([...ANALYTICS_PERIODS], ['today', '48h', '7d', '30d']);
+  });
+
+  it('the analytics instance exposes only read/persist helpers — no order, broker, control or credential API', () => {
+    const analytics = v36Analytics(v36AnalyticsDir('surface'));
+    assert.deepEqual(
+      Object.keys(analytics).sort(),
+      ['flush', 'getState', 'load', 'path', 'record', 'save', 'stats', 'view'],
+      'no new trading/control surface',
+    );
+    for (const method of Object.keys(analytics)) {
+      assert.equal(/order|broker|trade|transfer|withdraw|credential|secret|execute/i.test(method), false, method);
+      assert.equal(typeof analytics[method] === 'function' || method === 'path', true, method);
+    }
+    // v3.6 adds no operator tool and no Host route: the plugin surface is unchanged.
+    assert.equal(TOOL_NAMES.length, 10);
+    assert.equal(TOOL_NAMES.some((name) => /analytics|performance|metric/i.test(name)), false);
+    const indexSource = fs.readFileSync(path.join(PKG_ROOT, 'index.js'), 'utf8');
+    assert.equal(/src\/analytics|createAnalytics/.test(indexSource), false,
+      'analytics must remain an engine-internal view (status payload), never a tool/control surface');
+    assert.equal(typeof createAnalytics, 'function');
+  });
+
+  it('views, state and analytics.json never carry credentials or raw broker/account objects', async () => {
+    const dir = v36AnalyticsDir('secrets');
+    const analytics = v36Analytics(dir);
+    analytics.record({ nowMs: T0 - 1000, accountEquityUsd: 1000, tradingPnlUsd: 5, capitalUsd: 500 });
+    const fills = [{
+      agentId: 'atm-1', symbol: 'AAPL', side: 'buy', qty: 1, priceUsd: 10, atMs: T0 - 5000, realizedPlUsd: 0,
+      apiKey: V36_SECRET, authorization: V36_SECRET, secret: V36_SECRET, credentials: { token: V36_SECRET },
+    }];
+    const agents = [{
+      id: 'atm-1', name: 'Alpha', aggression: 'balanced', capital: { contributedUsd: 500 }, tradingPnlUsd: 5,
+      apiKey: V36_SECRET, credentials: { token: V36_SECRET }, account: { apiKey: V36_SECRET },
+    }];
+    const view = analytics.view({
+      nowMs: T0,
+      current: {
+        equityUsd: 1005, cashUsd: 900, apiKey: V36_SECRET, credentials: { secret: V36_SECRET },
+        account: { apiKey: V36_SECRET, cashUsd: 900 },
+      },
+      fills,
+      agents,
+    });
+    await analytics.save();
+    const disk = JSON.parse(fs.readFileSync(analytics.path, 'utf8'));
+    const serialized = JSON.stringify({ view, disk, state: analytics.getState() });
+    assert.equal(serialized.includes(V36_SECRET), false, 'no credential material may leak through analytics');
+    assert.equal(serialized.includes('"authorization"'), false);
+    // The view is a whitelist: no raw account object, only documented derived numbers.
+    assert.deepEqual(
+      Object.keys(view.current).sort(),
+      ['capitalUsd', 'cashUsd', 'equityUsd', 'grossExposureUsd', 'netExposureUsd', 'positionCount', 'positions', 'tradingPnlUsd'],
+    );
+    assert.equal(Object.hasOwn(view.current, 'account'), false);
+    for (const point of disk.points) {
+      assert.deepEqual(
+        Object.keys(point).sort(),
+        ['at', 'atMs', 'capitalUsd', 'equityUsd', 'fillsCount', 'grossExposureUsd', 'ordersCount', 'positions', 'tradingPnlUsd'],
+        'the persisted history holds only derived account samples',
+      );
+    }
+  });
+
+  it('hostile fills/agents cannot pollute prototypes, crash the view or smuggle fields', () => {
+    const analytics = v36Analytics(v36AnalyticsDir('hostile'));
+    analytics.record({ nowMs: T0 - 1000, accountEquityUsd: 1000 });
+    const hostile = JSON.parse(
+      '{"__proto__":{"v36Polluted":"yes"},"constructor":{"prototype":{"v36Polluted":"yes"}},'
+      + '"agentId":"atm-1","side":"buy","atMs":' + (T0 - 500) + ','
+      + '"notionalUsd":"' + V36_SECRET + '","name":{"__proto__":{"v36Polluted":"yes"}}}',
+    );
+    const cases = [null, 42, 'string', [null, 7, 'x'], [{}, { agentId: {}, side: {}, atMs: 'NaN' }], [hostile], { fills: [hostile] }];
+    for (const input of cases) {
+      assert.doesNotThrow(() => analytics.view({ nowMs: T0, current: input, fills: input, agents: input }));
+    }
+    assert.equal({}.v36Polluted, undefined, 'Object.prototype must not be polluted');
+    const view = analytics.view({ nowMs: T0, current: { equityUsd: 1000 }, fills: [hostile], agents: [hostile] });
+    assert.equal(JSON.stringify(view).includes(V36_SECRET), false, 'non-numeric junk must not surface as a secret');
+    assert.equal(Object.hasOwn(view, 'fills'), false, 'raw fills are never returned to the UI');
+    assert.equal(Object.hasOwn(view, 'agents'), false, 'raw agents are never returned to the UI');
+  });
+
+  it('period P&L is broker-account-equity only: ledger trading P&L and reward/aggressive capital cannot fabricate it', () => {
+    const analytics = v36Analytics(v36AnalyticsDir('fair'));
+    analytics.record({ nowMs: T0 - 2 * HOUR_MS, accountEquityUsd: 1000, tradingPnlUsd: 0, capitalUsd: 500 });
+    const inflated = analytics.view({
+      nowMs: T0,
+      current: {
+        equityUsd: 1000,
+        tradingPnlUsd: 999999,
+        capitalUsd: 999999,
+        rewardCapitalUsd: 999999,
+        aggressiveCapitalUsd: 999999,
+        rewards: { lifetimeUsd: 999999 },
+      },
+      fills: [],
+      agents: [],
+    });
+    assert.equal(inflated.periods.today.pnlUsd, 0, 'virtual capital cannot create P&L');
+    assert.equal(inflated.periods.today.pnlPct, 0);
+    assert.equal(inflated.metrics.transactions30d, 0);
+    const loss = analytics.view({
+      nowMs: T0,
+      current: { equityUsd: 900, tradingPnlUsd: 999999, capitalUsd: 999999, rewardCapitalUsd: 999999 },
+      fills: [],
+      agents: [],
+    });
+    assert.equal(loss.periods.today.pnlUsd, -100, 'P&L follows the account-equity delta only');
+    assert.equal(loss.periods.today.pnlPct, -0.1);
+    // A fill carrying capital-shaped fields is counted as a transaction but never as P&L.
+    const fill = { agentId: 'atm-1', side: 'sell', atMs: T0 - 60_000, realizedPlUsd: 0, rewardCapitalUsd: 999999, aggressiveCapitalUsd: 999999, capitalUsd: 999999 };
+    const withFill = analytics.view({ nowMs: T0, current: { equityUsd: 900 }, fills: [fill], agents: [] });
+    assert.equal(withFill.periods.today.wins, 0);
+    assert.equal(withFill.periods.today.losses, 0);
+    assert.equal(withFill.periods.today.pnlUsd, -100);
+  });
+
+  it('analytics config is validated (type/range) and the public config exposes only the safe knobs', () => {
+    const { config } = makeEnv();
+    assert.deepEqual(config.analytics, { enabled: true, sampleIntervalSec: 300 });
+    for (const bad of [
+      { analytics: { enabled: 'yes' } },
+      { analytics: { sampleIntervalSec: 10 } },
+      { analytics: { sampleIntervalSec: '300' } },
+      { analytics: { sampleIntervalSec: 90_000 } },
+      { analytics: null },
+    ]) {
+      assert.throws(
+        () => makeEnv(bad),
+        (error) => error?.code === 'CONFIG_INVALID',
+        'analytics override must be rejected: ' + JSON.stringify(bad),
+      );
+    }
+    const view = publicConfig(makeEnv({ analytics: { sampleIntervalSec: 60 } }).config);
+    assert.deepEqual(view.analytics, { enabled: true, sampleIntervalSec: 60 });
+    assert.equal(JSON.stringify(view).includes('ALPACA_API'), false);
+    assert.equal('credentials' in view, false);
+  });
+
+  it('orchestrator status.analytics and analytics.json expose only derived analytics (no secret/raw account)', async () => {
+    const env = makeEnv({ population: { initial: 1, cap: 2 } });
+    const clock = makeClock();
+    const broker = createSimBroker(env.config, { seed: 6, accountEquityUsd: 100000, clock });
+    const automaton = await createAutomaton({ config: env.config, paths: env.paths, broker, clock });
+    await automaton.init();
+    const status = await automaton.status();
+    assert.ok(status.analytics, 'the engine must publish the analytics view');
+    const serialized = JSON.stringify({ analytics: status.analytics, engineAnalytics: status.engine.analytics });
+    assert.equal(/ALPACA|SECRET|api[_-]?key|credentials|access[_-]?token/i.test(serialized), false);
+    const disk = JSON.parse(fs.readFileSync(path.join(env.paths.stateDir, 'analytics.json'), 'utf8'));
+    assert.equal(disk.version, 1);
+    for (const point of disk.points) {
+      for (const forbidden of ['apiKey', 'secret', 'token', 'authorization', 'credentials', 'account']) {
+        assert.equal(Object.hasOwn(point, forbidden), false, 'persisted analytics point must not carry ' + forbidden);
+      }
+      assert.equal(Number.isFinite(point.equityUsd), true);
+    }
+    // Analytics is a view only: it adds no order/broker method to the engine facade.
+    assert.equal(typeof automaton.placeOrder, 'undefined');
+    assert.equal(typeof automaton.submitOrder, 'undefined');
+    assert.equal(typeof automaton.refreshSnapshot, 'function');
   });
 });
 

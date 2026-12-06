@@ -131,6 +131,12 @@ export function defaultConfig() {
       // Deprecated v3.2 fields; accepted on load only and ignored by the v3.3 scheduler.
       rankPercents: [0.05, 0.03, 0.02],
     },
+    // v3.6 performance analytics (docs/PERFORMANCE-ANALYTICS.md): sampled account-equity history
+    // for Today/48H/7D/30D P&L, transaction counts and operator metrics.
+    analytics: {
+      enabled: true,
+      sampleIntervalSec: 300,
+    },
     // Per-tier execution cadence (docs/CONTROL-PANEL.md / RUNBOOK §8b). A 'day' bot is analysed
     // on the intraday timeframe every `intervalSec`; a 'swing' bot on its slower timeframe.
     // null = derive from cycleIntervalSec + data.timeframe (backward compatible).
@@ -624,6 +630,11 @@ export function validateConfig(config) {
   if (typeof targets.enabled !== 'boolean') fail('CONFIG_INVALID', 'targets.enabled must be boolean');
   assertNumber(targets.annualReturnPct, 'targets.annualReturnPct', { min: 0, max: 5 });
 
+  const analyticsConfig = config.analytics;
+  if (!analyticsConfig || typeof analyticsConfig !== 'object') fail('CONFIG_INVALID', 'analytics config object is required');
+  if (typeof analyticsConfig.enabled !== 'boolean') fail('CONFIG_INVALID', 'analytics.enabled must be boolean');
+  assertNumber(analyticsConfig.sampleIntervalSec, 'analytics.sampleIntervalSec', { min: 30, max: 86_400 });
+
   // Per-tier execution cadence (optional; null keeps the single-cycle legacy behaviour).
   if (config.cadence !== null && config.cadence !== undefined) {
     if (typeof config.cadence !== 'object') fail('CONFIG_INVALID', 'cadence must be an object or null');
@@ -890,6 +901,7 @@ export function configSummary(config) {
     portfolio: config.portfolio,
     aggression: config.aggression,
     targets: config.targets,
+    analytics: config.analytics,
     instruments: {
       enabled: config.instruments.enabled,
       allowMargin: config.instruments.allowMargin,

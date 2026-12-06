@@ -96,6 +96,8 @@ engine: {
                counts:{aggressive,balanced,conservative}}, // v3.4
   activity: {ordersToday, tradesTotal, positionsTotal, lastCycleExecutions, lastCycleOrders,
              activeProfiles:{...}, haltReasons, halted}, // v3.4
+  analytics: {generatedAt, historyFrom, historyTo, staleSeconds, stale, sampleIntervalSec,
+              periods:{today,48h,7d,30d}, metrics, bestAgents, worstAgents}, // v3.6 summary
   agents: {
     enabled, configured, provider, model,
     intervalDaySec, intervalSwingSec, maxReviewsPerCycle,
@@ -128,6 +130,28 @@ strategyMix: {
   day:   {label, count, families:{breakout, gapfade}},
   total,
   target: {dayPct, dayCount, swingCount}   // v3.2 70/30 target
+},
+performance: {...}, // v3.4 annual target view
+analytics: { // v3.6 full performance view (engine.analytics holds the same without series)
+  generatedAt, historyFrom, historyTo, staleSeconds, stale, sampleIntervalSec,
+  current: {equityUsd,cashUsd,grossExposureUsd,netExposureUsd,positions,tradingPnlUsd,capitalUsd},
+  periods: {
+    today: {key,label,startAt,endAt,startEquityUsd,endEquityUsd,pnlUsd,pnlPct,
+            transactions,buyTransactions,sellTransactions,notionalUsd,
+            winRate,wins,losses,breakeven,profitFactor,avgTradePnlUsd,
+            maxDrawdownPct,activeAgents,partial,startAtSource},
+    '48h': {...}, '7d': {...}, '30d': {...}
+  },
+  series: {today:[{atMs,at,equityUsd,pnlUsd,pnlPct,transactions}], '48h':[...], '7d':[...], '30d':[...]},
+  metrics: {cashUsd,grossExposureUsd,netExposureUsd,positionCount,capitalUtilizationPct,
+            activeBots7d,idleBots,fallbackSpecs,policyStances:{trade,cautious,stand_down,missing},
+            dailyPnl7d:[{date,pnlUsd,transactions}], dailyPnl30d:[...],
+            sharpe30d,volatilityPct30d,maxDrawdown30dPct,wins,losses,winRate30d,
+            profitFactor30d,avgTradePnl30d,transactions30d,
+            cohort:{aggressive:{bots,tradingPnlUsd,returnPct,transactions,winRate,avgReturnPct},
+                    balanced:{...}, conservative:{...}}},
+  bestAgents: [{agentId,name,pnlUsd,transactions}],
+  worstAgents: [...]
 },
 agents: [{
   ...existing,

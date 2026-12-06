@@ -581,6 +581,66 @@ window.__ModuleLoader__.load({
       engineActivity: 'Trading activity',
       aggressionDisabled: 'aggression profiles disabled',
       aggressionNone: 'none',
+      // v3.6 — performance analytics (docs/PERFORMANCE-ANALYTICS.md §4)
+      performanceAnalytics: 'Performance analytics',
+      performanceAnalyticsHint: 'Account-level trading P&L from the analytics history — realized + unrealized − costs. Rewards and aggressive-capital top-ups are never counted.',
+      performanceAnalyticsLegacy: 'Analytics not reported yet — the engine has not returned analytics history. Values show as dashes until the first analytics tick.',
+      periodToday: 'Today',
+      period48h: '48H',
+      period7d: '7D',
+      period30d: '30D',
+      periodPnl: 'P&L',
+      periodTransactions: 'transactions',
+      periodPartial: 'partial',
+      periodPartialTitle: 'history starts later than the period start — using the earliest stored sample',
+      periodStale: 'stale',
+      periodStaleTitle: 'the newest analytics sample is older than the engine cycle',
+      periodHistoryFrom: 'history starts',
+      periodStaleLast: 'last data',
+      perfChartCumulative: 'Cumulative P&L',
+      perfChartEmpty: 'no analytics history yet',
+      perfChartHint: 'cumulative account trading P&L in the selected period (times UTC)',
+      perfMetricsTitle: 'Performance metrics',
+      metricWinRate: 'Win rate (30d)',
+      metricProfitFactor: 'Profit factor (30d)',
+      metricAvgTradePnl: 'Avg P&L / trade (30d)',
+      metricMaxDrawdown: 'Max drawdown (30d)',
+      metricBots: 'Active / idle bots',
+      metricCapitalUtilization: 'Capital utilization',
+      metricExposure: 'Gross exposure',
+      metricSharpe: 'Sharpe (30d)',
+      metricTransactions30d: 'Transactions (30d)',
+      metricFallbackSpecs: 'Fallback specs',
+      metricPolicyMix: 'Policy stance mix',
+      metricPolicyMixHint: 'trade / cautious / stand-down / missing',
+      metricBestBot: 'Best bot',
+      metricWorstBot: 'Worst bot',
+      metricPositions: 'positions',
+      metricPeakToTrough: 'peak-to-trough',
+      metricCash: 'cash',
+      perfCohortTitle: 'Cohort comparison',
+      cohortBots: 'Bots',
+      cohortTradingPnl: 'Trading P&L',
+      cohortReturn: 'Return',
+      cohortTransactions: 'Transactions',
+      cohortWinRate: 'Win rate',
+      cohortDerivedNote: 'cohort metrics derived from the agent rows — the engine has not reported analytics cohort data yet',
+      perfLeaderboardTitle: 'Bot performance leaderboard',
+      perfLeaderboardHint: 'Trading P&L only — reward capital and aggressive top-ups are excluded. Period P&L uses per-agent analytics when reported, otherwise lifetime trading P&L.',
+      perfLeaderboardEmpty: 'no agents',
+      perfBot: 'Bot',
+      perfEquity: 'Equity',
+      perfTradingPnl: 'Trading P&L',
+      perfTrades: 'Trades',
+      perfPositions: 'Positions',
+      perfExposure: 'Exposure',
+      perfProfile: 'Profile',
+      perfSortHint: 'click to sort',
+      botIdle: 'idle',
+      botIdleTitle: 'no fills in the selected period',
+      botFallback: 'fallback',
+      botFallbackTitle: 'trading a fallback spec from another strategy family',
+      perfLifetimePnl: 'lifetime',
     };
 
     const ZH = {
@@ -1095,6 +1155,66 @@ window.__ModuleLoader__.load({
       engineActivity: '交易活动',
       aggressionDisabled: '进取档案已禁用',
       aggressionNone: '无',
+      // v3.6 —— 绩效分析（docs/PERFORMANCE-ANALYTICS.md §4）
+      performanceAnalytics: '绩效分析',
+      performanceAnalyticsHint: '来自分析历史的账户级交易盈亏 —— 已实现 + 未实现 − 成本。奖励与激进组追加资金从不计入。',
+      performanceAnalyticsLegacy: '引擎尚未上报分析历史 —— 在首个分析采样前数值显示为破折号。',
+      periodToday: '今日',
+      period48h: '48小时',
+      period7d: '7日',
+      period30d: '30日',
+      periodPnl: '盈亏',
+      periodTransactions: '成交笔数',
+      periodPartial: '部分历史',
+      periodPartialTitle: '历史起点晚于周期起点 —— 使用最早的存储采样',
+      periodStale: '数据滞后',
+      periodStaleTitle: '最新分析采样比引擎周期更旧',
+      periodHistoryFrom: '历史起点',
+      periodStaleLast: '最新数据',
+      perfChartCumulative: '累计盈亏',
+      perfChartEmpty: '暂无分析历史',
+      perfChartHint: '所选周期的累计账户交易盈亏（时间为 UTC）',
+      perfMetricsTitle: '绩效指标',
+      metricWinRate: '胜率（30日）',
+      metricProfitFactor: '盈亏比（30日）',
+      metricAvgTradePnl: '单笔平均盈亏（30日）',
+      metricMaxDrawdown: '最大回撤（30日）',
+      metricBots: '活跃 / 闲置个体',
+      metricCapitalUtilization: '资本利用率',
+      metricExposure: '总敞口',
+      metricSharpe: '夏普比率（30日）',
+      metricTransactions30d: '成交笔数（30日）',
+      metricFallbackSpecs: '回退规格',
+      metricPolicyMix: '政策立场分布',
+      metricPolicyMixHint: '交易 / 谨慎 / 观望 / 缺失',
+      metricBestBot: '最佳个体',
+      metricWorstBot: '最差个体',
+      metricPositions: '持仓',
+      metricPeakToTrough: '峰谷回撤',
+      metricCash: '现金',
+      perfCohortTitle: '分组对比',
+      cohortBots: '个体数',
+      cohortTradingPnl: '交易盈亏',
+      cohortReturn: '回报',
+      cohortTransactions: '成交笔数',
+      cohortWinRate: '胜率',
+      cohortDerivedNote: '分组指标由个体行推导 —— 引擎尚未上报分析分组数据',
+      perfLeaderboardTitle: '个体绩效排行榜',
+      perfLeaderboardHint: '仅统计交易盈亏 —— 不含奖励资本与激进组追加资金。周期盈亏优先使用个体分析数据，否则使用累计交易盈亏。',
+      perfLeaderboardEmpty: '暂无个体',
+      perfBot: '个体',
+      perfEquity: '权益',
+      perfTradingPnl: '交易盈亏',
+      perfTrades: '成交',
+      perfPositions: '持仓',
+      perfExposure: '敞口',
+      perfProfile: '档案',
+      perfSortHint: '点击排序',
+      botIdle: '闲置',
+      botIdleTitle: '所选周期内无成交',
+      botFallback: '回退',
+      botFallbackTitle: '正在交易来自其他策略族的回退规格',
+      perfLifetimePnl: '累计',
     };
 
     /** Bind the Client locale service; fall back to the bundled English dictionary. */
@@ -2849,6 +2969,776 @@ window.__ModuleLoader__.load({
         tradingPnlSinceBaselineUsd: view.tradingPnlSinceBaselineUsd,
         accountEquityUsd: view.accountEquityUsd,
       };
+    }
+
+    // -----------------------------------------------------------------------
+    // v3.6 performance analytics (docs/PERFORMANCE-ANALYTICS.md §1–§4)
+    //
+    // The engine exposes the analytics view as top-level `status.analytics`
+    // (full history) and `status.engine.analytics` (summary). Every helper here
+    // degrades to explicit empty/legacy states when neither exists, so the panel
+    // keeps working against an older engine.
+    // -----------------------------------------------------------------------
+
+    /** Contract period keys in period-strip order. */
+    const ANALYTICS_PERIODS = Object.freeze(['today', '48h', '7d', '30d']);
+    const PERIOD_LABEL_KEYS = Object.freeze({
+      today: 'periodToday',
+      '48h': 'period48h',
+      '7d': 'period7d',
+      '30d': 'period30d',
+    });
+    const COHORT_PROFILES = Object.freeze(['aggressive', 'balanced', 'conservative']);
+    /** Bot-leaderboard columns accepted by `sortBotPerformanceRows`. */
+    const BOT_SORT_KEYS = Object.freeze(['name', 'aggression', 'equityUsd', 'pnlUsd', 'pnlPct', 'trades', 'positions', 'exposureUsd']);
+
+    /** Ratio (profit factor / Sharpe) with two decimals; "∞" for an unbounded factor. */
+    function fmtRatio(value, digits = 2) {
+      if (value === Infinity || value === 'Infinity') return '∞';
+      const number = toNumber(value);
+      if (number === null) return '—';
+      return number.toFixed(digits);
+    }
+
+    /** Unsigned percent magnitude from a fraction (0.042) or points (4.2): "4.2%". */
+    function fmtPctAbs(value) {
+      const points = pctPoints(value);
+      if (points === null) return '—';
+      return `${Math.abs(points).toFixed(1)}%`;
+    }
+
+    /** Compact duration: "42s" / "12m" / "3h" / "2d". */
+    function fmtDuration(seconds) {
+      const total = toNumber(seconds);
+      if (total === null) return '—';
+      const value = Math.max(0, Math.round(total));
+      if (value < 60) return `${value}s`;
+      if (value < 3600) return `${Math.round(value / 60)}m`;
+      if (value < 86400) return `${Math.round(value / 3600)}h`;
+      return `${Math.round(value / 86400)}d`;
+    }
+
+    /** True when `value` already looks like an analytics view (not a status snapshot). */
+    function isAnalyticsView(value) {
+      const source = plainObject(value);
+      return source.periods !== undefined || source.series !== undefined || source.historyFrom !== undefined;
+    }
+
+    /**
+     * Read the analytics view from a status snapshot: the full top-level `analytics`
+     * view wins and any missing summary fields are filled from `engine.analytics`
+     * (docs/PERFORMANCE-ANALYTICS.md §3). Returns null when neither exists.
+     * @param {object|null} source GET /automaton/state payload or a raw analytics view
+     * @returns {object|null}
+     */
+    function readAnalytics(source) {
+      const status = plainObject(source);
+      if (isAnalyticsView(status)) return status;
+      const top = plainObject(status.analytics);
+      const engine = plainObject(status.engine?.analytics);
+      if (Object.keys(top).length === 0 && Object.keys(engine).length === 0) return null;
+      // Merge: the top-level full view wins, the engine summary only fills gaps.
+      const merged = { ...engine, ...top };
+      merged.periods = { ...plainObject(engine.periods), ...plainObject(top.periods) };
+      merged.series = { ...plainObject(engine.series), ...plainObject(top.series) };
+      merged.metrics = { ...plainObject(engine.metrics), ...plainObject(top.metrics) };
+      return merged;
+    }
+
+    /** One normalized series (oldest → newest, max 240 points, equity-derived P&L fallback). */
+    function normalizeSeriesPoints(points) {
+      const list = Array.isArray(points) ? points : [];
+      const out = [];
+      for (const point of list) {
+        if (!point || typeof point !== 'object') continue;
+        const parsedMs = typeof point.at === 'string' ? Date.parse(point.at) : null;
+        const atMs = toNumber(point.atMs) ?? (parsedMs !== null && Number.isFinite(parsedMs) ? parsedMs : null);
+        const at = typeof point.at === 'string' && point.at.length > 0
+          ? point.at
+          : (atMs !== null ? new Date(atMs).toISOString() : null);
+        if (at === null && atMs === null) continue;
+        out.push({
+          atMs,
+          at,
+          equityUsd: toNumber(point.equityUsd),
+          pnlUsd: toNumber(point.pnlUsd),
+          pnlPct: toNumber(point.pnlPct),
+          transactions: toNumber(point.transactions),
+        });
+      }
+      out.sort((left, right) => (left.atMs ?? 0) - (right.atMs ?? 0));
+      // Old engine samples may carry only equity. Derive the cumulative P&L from the
+      // first equity in the period (an account-equity delta, never a reward delta).
+      const firstEquity = out.reduce((found, point) => (found === null && point.equityUsd !== null ? point.equityUsd : found), null);
+      for (const point of out) {
+        if (point.pnlUsd === null && point.equityUsd !== null && firstEquity !== null) {
+          point.pnlUsd = round2(point.equityUsd - firstEquity);
+        }
+        if (point.pnlPct === null && point.pnlUsd !== null && firstEquity !== null && firstEquity > 0) {
+          point.pnlPct = point.pnlUsd / firstEquity;
+        }
+      }
+      return out.length > 240 ? out.slice(out.length - 240) : out;
+    }
+
+    /** One normalized PeriodSummary (present for all four keys, `available:false` when absent). */
+    function normalizePeriod(key, rawPeriod, { stale = false, staleSeconds = null, historyFrom = null } = {}) {
+      const period = plainObject(rawPeriod);
+      const pnlUsd = toNumber(period.pnlUsd);
+      const pnlPct = toNumber(period.pnlPct);
+      const partial = period.partial === true;
+      const transactions = toNumber(period.transactions);
+      const startAtSource = typeof period.startAtSource === 'string' && period.startAtSource.length > 0
+        ? period.startAtSource
+        : partial ? 'earliest' : null;
+      return {
+        key,
+        labelKey: PERIOD_LABEL_KEYS[key],
+        available: Object.keys(period).length > 0,
+        startAt: period.startAt ?? null,
+        endAt: period.endAt ?? null,
+        startEquityUsd: toNumber(period.startEquityUsd),
+        endEquityUsd: toNumber(period.endEquityUsd),
+        pnlUsd,
+        pnlText: fmtSignedUsd(pnlUsd),
+        pnlPct,
+        pnlPctText: fmtPct(pnlPct),
+        pnlDirection: changeDirection(pnlUsd),
+        transactions,
+        transactionsText: fmtNum(transactions),
+        buyTransactions: toNumber(period.buyTransactions),
+        sellTransactions: toNumber(period.sellTransactions),
+        notionalUsd: toNumber(period.notionalUsd),
+        notionalText: fmtUsd(toNumber(period.notionalUsd)),
+        winRate: toNumber(period.winRate),
+        winRateText: fmtPct(toNumber(period.winRate)),
+        wins: toNumber(period.wins),
+        losses: toNumber(period.losses),
+        breakeven: toNumber(period.breakeven),
+        profitFactor: toNumber(period.profitFactor),
+        profitFactorText: fmtRatio(period.profitFactor),
+        avgTradePnlUsd: toNumber(period.avgTradePnlUsd),
+        avgTradePnlText: fmtSignedUsd(toNumber(period.avgTradePnlUsd)),
+        maxDrawdownPct: toNumber(period.maxDrawdownPct),
+        maxDrawdownText: fmtPctAbs(toNumber(period.maxDrawdownPct)),
+        activeAgents: toNumber(period.activeAgents),
+        partial,
+        startAtSource,
+        historyFrom,
+        stale,
+        staleSeconds,
+        staleText: stale ? fmtDuration(staleSeconds) : null,
+      };
+    }
+
+    /** One normalized daily P&L bucket from `dailyPnl7d` / `dailyPnl30d`. */
+    function normalizeDailyPnl(value) {
+      return (Array.isArray(value) ? value : [])
+        .filter((entry) => entry && typeof entry === 'object')
+        .map((entry) => ({
+          date: typeof entry.date === 'string' ? entry.date : null,
+          pnlUsd: toNumber(entry.pnlUsd),
+          pnlText: fmtSignedUsd(toNumber(entry.pnlUsd)),
+          transactions: toNumber(entry.transactions),
+        }));
+    }
+
+    /** Normalized GlobalMetrics (all keys present, null when the engine omits them). */
+    function normalizeMetrics(rawMetrics) {
+      const metrics = plainObject(rawMetrics);
+      const stancesRaw = plainObject(metrics.policyStances);
+      const cohortRaw = plainObject(metrics.cohort);
+      const fallbackSpecs = Array.isArray(metrics.fallbackSpecs) ? metrics.fallbackSpecs.length : toNumber(metrics.fallbackSpecs);
+      return {
+        available: Object.keys(metrics).length > 0,
+        cashUsd: toNumber(metrics.cashUsd),
+        grossExposureUsd: toNumber(metrics.grossExposureUsd),
+        netExposureUsd: toNumber(metrics.netExposureUsd),
+        positionCount: toNumber(metrics.positionCount),
+        capitalUtilizationPct: toNumber(metrics.capitalUtilizationPct),
+        drawdownPct: toNumber(metrics.drawdownPct),
+        activeBots7d: firstNumber(metrics.activeBots7d, metrics.activeBots, metrics.activeAgents),
+        idleBots: toNumber(metrics.idleBots),
+        fallbackSpecs,
+        policyStances: {
+          trade: toNumber(stancesRaw.trade),
+          cautious: toNumber(stancesRaw.cautious),
+          stand_down: toNumber(stancesRaw.stand_down),
+          missing: toNumber(stancesRaw.missing),
+        },
+        dailyPnl7d: normalizeDailyPnl(metrics.dailyPnl7d),
+        dailyPnl30d: normalizeDailyPnl(metrics.dailyPnl30d),
+        sharpe30d: toNumber(metrics.sharpe30d),
+        volatilityPct30d: toNumber(metrics.volatilityPct30d),
+        maxDrawdown30dPct: toNumber(metrics.maxDrawdown30dPct),
+        wins: toNumber(metrics.wins),
+        losses: toNumber(metrics.losses),
+        winRate30d: toNumber(metrics.winRate30d),
+        profitFactor30d: toNumber(metrics.profitFactor30d),
+        avgTradePnl30d: toNumber(metrics.avgTradePnl30d),
+        transactions30d: toNumber(metrics.transactions30d),
+        cohort: {
+          aggressive: plainObject(cohortRaw.aggressive),
+          balanced: plainObject(cohortRaw.balanced),
+          conservative: plainObject(cohortRaw.conservative),
+        },
+      };
+    }
+
+    /** Normalized best/worst agent refs: `[{agentId,name,pnlUsd,transactions}]`. */
+    function normalizeAgentPnlList(value) {
+      return (Array.isArray(value) ? value : [])
+        .filter((entry) => entry && typeof entry === 'object')
+        .map((entry) => ({
+          agentId: entry.agentId !== undefined ? String(entry.agentId) : entry.id !== undefined ? String(entry.id) : null,
+          name: typeof entry.name === 'string' && entry.name.length > 0 ? entry.name : null,
+          pnlUsd: toNumber(entry.pnlUsd ?? entry.tradingPnlUsd),
+          transactions: toNumber(entry.transactions ?? entry.trades),
+        }));
+    }
+
+    /**
+     * Normalize the v3.6 analytics view from a status snapshot or a raw analytics
+     * payload. Always safe: missing analytics → `available:false, legacy:true` with
+     * four empty periods and empty series.
+     * @param {object|null} input status payload or raw analytics view
+     * @returns {object} normalized analytics view (see docs/PERFORMANCE-ANALYTICS.md §3)
+     */
+    function analyticsView(input) {
+      const raw = readAnalytics(input);
+      const reported = raw !== null;
+      const source = plainObject(raw);
+      const historyFrom = typeof source.historyFrom === 'string' && source.historyFrom.length > 0 ? source.historyFrom : null;
+      const staleSeconds = toNumber(source.staleSeconds);
+      const stale = source.stale === true;
+      const periodsRaw = plainObject(source.periods);
+      const seriesRaw = plainObject(source.series);
+      const current = plainObject(source.current);
+      const periods = {};
+      const series = {};
+      for (const key of ANALYTICS_PERIODS) {
+        periods[key] = normalizePeriod(key, periodsRaw[key], { stale, staleSeconds, historyFrom });
+        series[key] = normalizeSeriesPoints(seriesRaw[key]);
+      }
+      return {
+        isAnalyticsView: true,
+        available: reported,
+        reported,
+        legacy: !reported,
+        generatedAt: source.generatedAt ?? null,
+        historyFrom,
+        historyTo: source.historyTo ?? null,
+        historyFromText: fmtDateTime(historyFrom),
+        stale,
+        staleSeconds,
+        staleText: stale ? fmtDuration(staleSeconds) : null,
+        sampleIntervalSec: toNumber(source.sampleIntervalSec),
+        current: {
+          equityUsd: toNumber(current.equityUsd),
+          cashUsd: toNumber(current.cashUsd),
+          grossExposureUsd: toNumber(current.grossExposureUsd),
+          positions: toNumber(current.positions),
+          tradingPnlUsd: toNumber(current.tradingPnlUsd),
+          capitalUsd: toNumber(current.capitalUsd),
+        },
+        periods,
+        series,
+        metrics: normalizeMetrics(source.metrics),
+        bestAgents: normalizeAgentPnlList(source.bestAgents),
+        worstAgents: normalizeAgentPnlList(source.worstAgents),
+      };
+    }
+
+    /**
+     * The four clickable period cards: P&L $, P&L %, transactions, partial/stale
+     * badges, and which one is selected. Legacy snapshots return four cards with
+     * dashes and `available:false` (never invented numbers).
+     * @param {object|null} input status payload or raw analytics view
+     * @param {string} [selectedPeriod='today'] 'today'|'48h'|'7d'|'30d'
+     */
+    function periodCards(input, selectedPeriod = 'today') {
+      const view = analyticsView(input);
+      const selected = ANALYTICS_PERIODS.includes(selectedPeriod) ? selectedPeriod : 'today';
+      return ANALYTICS_PERIODS.map((key) => {
+        const period = view.periods[key];
+        const badges = [];
+        if (period.partial) {
+          badges.push({
+            key: 'partial',
+            labelKey: 'periodPartial',
+            titleKey: 'periodPartialTitle',
+            detail: period.historyFrom ? fmtDateTime(period.historyFrom) : period.startAt ?? null,
+          });
+        }
+        if (period.stale) {
+          badges.push({
+            key: 'stale',
+            labelKey: 'periodStale',
+            titleKey: 'periodStaleTitle',
+            detail: period.staleText ?? null,
+          });
+        }
+        return {
+          ...period,
+          labelKey: PERIOD_LABEL_KEYS[key],
+          selected: key === selected,
+          badges,
+          hasBadges: badges.length > 0,
+        };
+      });
+    }
+
+    /** Deterministic x-axis label for a series point ("HH:MM" / "DD HH:MM" / "MM-DD", UTC). */
+    function seriesAxisLabel(at, period) {
+      if (!at) return '—';
+      const ms = Date.parse(at);
+      if (!Number.isFinite(ms)) return '—';
+      const date = new Date(ms);
+      const pad2 = (value) => String(value).padStart(2, '0');
+      const hours = pad2(date.getUTCHours());
+      const minutes = pad2(date.getUTCMinutes());
+      const month = pad2(date.getUTCMonth() + 1);
+      const day = pad2(date.getUTCDate());
+      if (period === 'today') return `${hours}:${minutes}`;
+      if (period === '48h') return `${day} ${hours}:${minutes}`;
+      return `${month}-${day}`;
+    }
+
+    /**
+     * Inline-SVG geometry for the cumulative-P&L chart of one period: line path,
+     * area path, zero line, y-axis $ ticks, UTC x-axis time ticks, per-point hover
+     * data and optional transaction bars. Empty/legacy snapshots return
+     * `hasData:false` with an `emptyReason` the UI can explain.
+     * @param {object|Array} input status payload, raw analytics view or a series array
+     * @param {{period?:string,width?:number,height?:number,pad?:number,barHeight?:number}} [options]
+     */
+    function analyticsSeriesPoints(input, options = {}) {
+      const period = ANALYTICS_PERIODS.includes(options.period) ? options.period : 'today';
+      const width = Number.isFinite(Number(options.width)) ? Number(options.width) : 640;
+      const height = Number.isFinite(Number(options.height)) ? Number(options.height) : 200;
+      const pad = Number.isFinite(Number(options.pad)) ? Number(options.pad) : 10;
+      const barHeight = Number.isFinite(Number(options.barHeight)) ? Number(options.barHeight) : 26;
+      const view = Array.isArray(input) ? analyticsView({ series: { [period]: input } }) : analyticsView(input);
+      const periodInfo = view.periods[period] ?? normalizePeriod(period, null);
+      const pointsIn = view.series[period] ?? [];
+      const plotBottom = height - pad - 18;
+      const base = {
+        isAnalyticsSeries: true,
+        period,
+        width,
+        height,
+        pad,
+        barHeight,
+        points: [],
+        path: '',
+        area: '',
+        bars: [],
+        xTicks: [],
+        yTicks: [],
+        min: null,
+        max: null,
+        zeroY: Math.round((pad + plotBottom) / 2),
+        hasData: false,
+        empty: true,
+        emptyReason: view.legacy ? 'legacy' : 'no-history',
+        emptyTextKey: 'perfChartEmpty',
+        partial: periodInfo.partial === true,
+        stale: view.stale === true,
+        staleText: view.staleText ?? null,
+        historyFrom: view.historyFrom,
+        historyFromText: view.historyFrom ? fmtDateTime(view.historyFrom) : null,
+        firstAt: null,
+        lastAt: null,
+        lastPnlUsd: null,
+        lastPnlText: '—',
+        lastPnlPct: null,
+        lastPnlPctText: '—',
+        transactionsTotal: periodInfo.transactions,
+        maxTransactions: 0,
+        hasBars: false,
+      };
+      if (pointsIn.length === 0) return base;
+
+      const values = pointsIn.map((point) => (toNumber(point.pnlUsd) ?? 0));
+      let lo = Math.min(0, ...values);
+      let hi = Math.max(0, ...values);
+      if (hi - lo < 0.01) {
+        lo -= 0.5;
+        hi += 0.5;
+      }
+      const plotHeight = Math.max(1, plotBottom - pad);
+      const innerWidth = Math.max(1, width - pad * 2);
+      const step = pointsIn.length > 1 ? innerWidth / (pointsIn.length - 1) : 0;
+      const round1 = (value) => Math.round(value * 10) / 10;
+      const yFor = (value) => round1(plotBottom - ((value - lo) / (hi - lo)) * plotHeight);
+      const points = pointsIn.map((point, index) => ({
+        ...point,
+        x: round1(pointsIn.length > 1 ? pad + index * step : pad + innerWidth / 2),
+        y: yFor(toNumber(point.pnlUsd) ?? 0),
+        label: seriesAxisLabel(point.at, period),
+      }));
+      const path = points.map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x} ${point.y}`).join(' ');
+      const last = points[points.length - 1];
+      const first = points[0];
+      const area = `${path} L${last.x} ${plotBottom} L${first.x} ${plotBottom} Z`;
+
+      // Transaction bars: per-sample deltas of the cumulative transaction counter.
+      let previousTransactions = 0;
+      const deltas = pointsIn.map((point) => {
+        const total = toNumber(point.transactions);
+        if (total === null) return null;
+        const delta = Math.max(0, total - previousTransactions);
+        previousTransactions = total;
+        return delta;
+      });
+      const hasBars = deltas.some((delta) => delta !== null);
+      const maxTransactions = hasBars ? Math.max(...deltas.filter((delta) => delta !== null)) : 0;
+      const barWidth = points.length > 1 ? Math.max(1, Math.min(6, step * 0.6)) : Math.min(8, innerWidth);
+      const bars = hasBars
+        ? points.map((point, index) => {
+          const delta = deltas[index] ?? 0;
+          const barPixel = maxTransactions > 0 ? (delta / maxTransactions) * barHeight : 0;
+          return {
+            index,
+            x: round1(point.x - barWidth / 2),
+            y: round1(plotBottom - barPixel),
+            width: round1(barWidth),
+            height: round1(barPixel),
+            transactions: delta,
+          };
+        })
+        : [];
+
+      const tickIndexes = points.length <= 4
+        ? points.map((__, index) => index)
+        : [...new Set([0, Math.round((points.length - 1) / 3), Math.round(((points.length - 1) * 2) / 3), points.length - 1])];
+      const xTicks = tickIndexes.map((index) => ({
+        index,
+        x: points[index].x,
+        at: points[index].at,
+        label: points[index].label,
+      }));
+
+      const tickValues = [hi, (hi + lo) / 2, lo];
+      if (lo < 0 && hi > 0) tickValues.push(0);
+      const seen = new Set();
+      const yTicks = tickValues
+        .map((value) => round2(value))
+        .filter((value) => {
+          if (seen.has(value)) return false;
+          seen.add(value);
+          return true;
+        })
+        .sort((left, right) => right - left)
+        .map((value) => ({
+          value,
+          y: yFor(value),
+          label: fmtSignedUsd(value),
+          zero: Math.abs(value) < 1e-9,
+        }));
+
+      return {
+        ...base,
+        points,
+        path,
+        area,
+        bars,
+        xTicks,
+        yTicks,
+        min: round2(lo),
+        max: round2(hi),
+        zeroY: yFor(0),
+        hasData: true,
+        empty: false,
+        firstAt: first.at,
+        lastAt: last.at,
+        lastPnlUsd: toNumber(last.pnlUsd),
+        lastPnlText: fmtSignedUsd(toNumber(last.pnlUsd)),
+        lastPnlPct: toNumber(last.pnlPct),
+        lastPnlPctText: fmtPct(toNumber(last.pnlPct)),
+        maxTransactions,
+        hasBars: hasBars && maxTransactions > 0,
+      };
+    }
+
+    /** One metric card for the analytics metrics grid (always safe to render). */
+    function metricCard(key, labelKey, value, { sub = null, tone = 'flat', available = true, titleKey = null } = {}) {
+      return {
+        key,
+        labelKey,
+        value: value === null || value === undefined || value === '' ? '—' : String(value),
+        sub,
+        tone,
+        available: available && value !== null && value !== undefined && value !== '',
+        titleKey,
+      };
+    }
+
+    /**
+     * Metrics grid cards from `analytics.metrics` (docs/PERFORMANCE-ANALYTICS.md §4):
+     * win rate, profit factor, avg P&L/trade, max drawdown 30d, active/idle bots,
+     * capital utilization, exposure, Sharpe/volatility, transactions 30d, fallback
+     * specs, policy stance mix and the best/worst bot.
+     * @param {object|null} input status payload or raw analytics view
+     */
+    function performanceMetrics(input) {
+      const view = analyticsView(input);
+      const metrics = view.metrics;
+      const d30 = view.periods['30d'];
+
+      const winRate = firstNumber(metrics.winRate30d, d30.winRate);
+      const wins = firstNumber(metrics.wins, d30.wins);
+      const losses = firstNumber(metrics.losses, d30.losses);
+      const profitFactor = firstNumber(metrics.profitFactor30d, d30.profitFactor);
+      const avgTradePnl = firstNumber(metrics.avgTradePnl30d, d30.avgTradePnlUsd);
+      const maxDrawdown = firstNumber(metrics.maxDrawdown30dPct, d30.maxDrawdownPct);
+      const activeBots = metrics.activeBots7d;
+      const idleBots = metrics.idleBots;
+      const transactions = firstNumber(metrics.transactions30d, d30.transactions);
+      const sharpe = metrics.sharpe30d;
+      const volatility = metrics.volatilityPct30d;
+      const stances = metrics.policyStances;
+      const stanceValues = [stances.trade, stances.cautious, stances.stand_down];
+      const hasStances = stanceValues.some((value) => value !== null) || stances.missing !== null;
+      const best = view.bestAgents[0] ?? null;
+      const worst = view.worstAgents[0] ?? null;
+
+      const cards = [];
+      cards.push(metricCard('winRate', 'metricWinRate', winRate === null ? null : fmtPct(winRate), {
+        sub: wins === null && losses === null ? null : `${fmtNum(wins ?? 0)}W / ${fmtNum(losses ?? 0)}L`,
+        tone: winRate === null ? 'flat' : winRate >= 0.5 ? 'pos' : 'neg',
+        titleKey: 'metricWinRate',
+      }));
+      cards.push(metricCard('profitFactor', 'metricProfitFactor', profitFactor === null ? null : fmtRatio(profitFactor), {
+        sub: '30d',
+        tone: profitFactor === null ? 'flat' : profitFactor >= 1 ? 'pos' : 'neg',
+        titleKey: 'metricProfitFactor',
+      }));
+      cards.push(metricCard('avgTradePnl', 'metricAvgTradePnl', avgTradePnl === null ? null : fmtSignedUsd(avgTradePnl), {
+        sub: transactions === null ? null : `${fmtNum(transactions)} ${'transactions'}`,
+        tone: changeDirection(avgTradePnl),
+        titleKey: 'metricAvgTradePnl',
+      }));
+      cards.push(metricCard('maxDrawdown30d', 'metricMaxDrawdown', maxDrawdown === null ? null : fmtPctAbs(maxDrawdown), {
+        sub: 'peak-to-trough',
+        tone: maxDrawdown === null ? 'flat' : 'neg',
+        titleKey: 'metricMaxDrawdown',
+      }));
+      cards.push(metricCard('bots', 'metricBots', activeBots === null ? null : fmtNum(activeBots), {
+        sub: idleBots === null ? null : `${fmtNum(idleBots)} idle`,
+        tone: 'flat',
+        titleKey: 'metricBots',
+      }));
+      cards.push(metricCard('capitalUtilization', 'metricCapitalUtilization', metrics.capitalUtilizationPct === null ? null : fmtPctAbs(metrics.capitalUtilizationPct), {
+        sub: metrics.cashUsd === null ? null : `cash ${fmtUsd(metrics.cashUsd)}`,
+        tone: 'flat',
+        titleKey: 'metricCapitalUtilization',
+      }));
+      cards.push(metricCard('exposure', 'metricExposure', metrics.grossExposureUsd === null ? null : fmtUsd(metrics.grossExposureUsd), {
+        sub: [
+          metrics.netExposureUsd === null ? null : `net ${fmtSignedUsd(metrics.netExposureUsd)}`,
+          metrics.positionCount === null ? null : `${fmtNum(metrics.positionCount)} positions`,
+        ].filter(Boolean).join(' · ') || null,
+        tone: 'flat',
+        titleKey: 'metricExposure',
+      }));
+      cards.push(metricCard('sharpe', 'metricSharpe', sharpe === null ? null : fmtRatio(sharpe), {
+        sub: volatility === null ? null : `volatility ${fmtPctAbs(volatility)}`,
+        tone: sharpe === null ? 'flat' : sharpe >= 1 ? 'pos' : sharpe < 0 ? 'neg' : 'flat',
+        titleKey: 'metricSharpe',
+      }));
+      cards.push(metricCard('transactions30d', 'metricTransactions30d', transactions === null ? null : fmtNum(transactions), {
+        sub: '30d',
+        tone: 'flat',
+        titleKey: 'metricTransactions30d',
+      }));
+      cards.push(metricCard('fallbackSpecs', 'metricFallbackSpecs', metrics.fallbackSpecs === null ? null : fmtNum(metrics.fallbackSpecs), {
+        sub: 'fallback',
+        tone: metrics.fallbackSpecs > 0 ? 'warn' : 'flat',
+        titleKey: 'metricFallbackSpecs',
+      }));
+      cards.push(metricCard('policyMix', 'metricPolicyMix', hasStances
+        ? stanceValues.map((value) => (value === null ? '—' : fmtNum(value))).join(' / ')
+        : null, {
+        sub: stances.missing === null ? 'trade / cautious / stand-down' : `${fmtNum(stances.missing)} missing`,
+        tone: 'flat',
+        titleKey: 'metricPolicyMixHint',
+      }));
+      cards.push(metricCard('bestBot', 'metricBestBot', best ? best.name ?? shortId(best.agentId) : null, {
+        sub: best ? fmtSignedUsd(best.pnlUsd) : null,
+        tone: 'pos',
+        available: Boolean(best),
+        titleKey: 'metricBestBot',
+      }));
+      cards.push(metricCard('worstBot', 'metricWorstBot', worst ? worst.name ?? shortId(worst.agentId) : null, {
+        sub: worst ? fmtSignedUsd(worst.pnlUsd) : null,
+        tone: 'neg',
+        available: Boolean(worst),
+        titleKey: 'metricWorstBot',
+      }));
+      return cards;
+    }
+
+    /** Cohort rows derived from the status agent list (legacy analytics fallback). */
+    function deriveCohorts(agents) {
+      const buckets = {};
+      for (const profile of COHORT_PROFILES) {
+        buckets[profile] = { bots: 0, capitalUsd: 0, tradingPnlUsd: 0, transactions: 0, winRate: null };
+      }
+      for (const agent of Array.isArray(agents) ? agents : []) {
+        const profile = normalizeAggression(agent?.aggression ?? agent?.genome?.aggression);
+        if (profile === null) continue;
+        const bucket = buckets[profile];
+        const capital = firstNumber(agent?.capital?.contributedUsd, agent?.capital?.baseUsd, agent?.endowmentUsd) ?? 0;
+        const pnl = firstNumber(agent?.pnl?.tradingUsd, agent?.tradingPnlUsd) ?? 0;
+        const transactions = firstNumber(agent?.activity?.trades, agent?.tradesCount) ?? 0;
+        bucket.bots += 1;
+        bucket.capitalUsd += capital;
+        bucket.tradingPnlUsd += pnl;
+        bucket.transactions += transactions;
+      }
+      for (const profile of COHORT_PROFILES) {
+        const bucket = buckets[profile];
+        bucket.tradingPnlUsd = round2(bucket.tradingPnlUsd);
+        bucket.returnPct = bucket.capitalUsd > 0 ? bucket.tradingPnlUsd / bucket.capitalUsd : null;
+      }
+      return buckets;
+    }
+
+    /**
+     * Aggressive / Balanced / Conservative comparison rows from `analytics.metrics.cohort`.
+     * Falls back to deriving bots / trading P&L / return / trades from the status agent
+     * rows when the engine has not reported cohort analytics yet.
+     * @param {object|null} input status payload or raw analytics view
+     */
+    function cohortRows(input) {
+      const source = plainObject(input);
+      const view = analyticsView(source);
+      const derived = deriveCohorts(Array.isArray(source.agents) ? source.agents : []);
+      return COHORT_PROFILES.map((profile) => {
+        const raw = plainObject(view.metrics.cohort[profile]);
+        const reported = Object.keys(raw).length > 0;
+        const row = reported ? raw : derived[profile];
+        const tradingPnlUsd = toNumber(row.tradingPnlUsd);
+        const returnPct = toNumber(row.returnPct);
+        const winRate = toNumber(row.winRate);
+        const bots = toNumber(row.bots);
+        const transactions = toNumber(row.transactions);
+        return {
+          key: profile,
+          labelKey: AGGRESSION_LABEL_KEYS[profile],
+          source: reported ? 'analytics' : 'derived',
+          available: reported || (bots !== null && bots > 0),
+          bots,
+          botsText: fmtNum(bots),
+          tradingPnlUsd,
+          tradingPnlText: fmtSignedUsd(tradingPnlUsd),
+          pnlDirection: changeDirection(tradingPnlUsd),
+          returnPct,
+          returnText: fmtPct(returnPct),
+          transactions,
+          transactionsText: fmtNum(transactions),
+          winRate,
+          winRateText: fmtPct(winRate),
+          avgReturnPct: toNumber(row.avgReturnPct),
+        };
+      });
+    }
+
+    /** Generic comparator with empty values last (stable via the row index). */
+    function compareSortValues(left, right, sign, indexOf) {
+      const leftEmpty = left === null || left === undefined || left === '';
+      const rightEmpty = right === null || right === undefined || right === '';
+      if (leftEmpty && rightEmpty) return indexOf();
+      if (leftEmpty) return 1;
+      if (rightEmpty) return -1;
+      if (typeof left === 'string' || typeof right === 'string') {
+        return String(left).localeCompare(String(right)) * sign;
+      }
+      return (Number(left) - Number(right)) * sign;
+    }
+
+    /** Sort bot-leaderboard rows by one `BOT_SORT_KEYS` column (nulls last). */
+    function sortBotPerformanceRows(rows, sortKey = 'pnlUsd', direction = 'desc') {
+      const key = BOT_SORT_KEYS.includes(sortKey) ? sortKey : 'pnlUsd';
+      const sign = direction === 'asc' ? 1 : -1;
+      const list = Array.isArray(rows) ? rows : [];
+      return [...list].sort((left, right) => {
+        const valueOf = (row) => {
+          if (key === 'name') return String(row.name ?? '');
+          if (key === 'aggression') return AGGRESSION_RANK[normalizeAggression(row.aggression)] ?? null;
+          if (key === 'positions') return row.positionCount;
+          return row[key];
+        };
+        const leftIndex = Number.isFinite(Number(left.index)) ? Number(left.index) : 0;
+        const rightIndex = Number.isFinite(Number(right.index)) ? Number(right.index) : 0;
+        return compareSortValues(valueOf(left), valueOf(right), sign, () => leftIndex - rightIndex);
+      });
+    }
+
+    /**
+     * Bot-performance leaderboard rows: the existing agent rows plus the selected
+     * period's per-agent analytics (when the engine reports `agent.performance`),
+     * idle/fallback markers and sortable P&L/return/trade/position/exposure columns.
+     * Trading P&L only — reward capital and aggressive top-ups are never counted.
+     * @param {object|null} status GET /automaton/state payload
+     * @param {{period?:string,sortKey?:string,direction?:string}} [options]
+     */
+    function botPerformanceRows(status, options = {}) {
+      const source = plainObject(status);
+      const period = ANALYTICS_PERIODS.includes(options.period) ? options.period : 'today';
+      const sortKey = BOT_SORT_KEYS.includes(options.sortKey) ? options.sortKey : 'pnlUsd';
+      const direction = options.direction === 'asc' ? 'asc' : 'desc';
+      const baseRows = buildAgentRows(source);
+      const rawById = new Map();
+      for (const agent of Array.isArray(source.agents) ? source.agents : []) {
+        if (agent && agent.id !== undefined) rawById.set(String(agent.id), agent);
+      }
+      const rows = baseRows.map((row) => {
+        const raw = plainObject(rawById.get(row.id));
+        const performance = plainObject(raw.performance);
+        const periodRaw = plainObject(performance[period] ?? plainObject(performance.periods)[period]);
+        const periodPnlUsd = firstNumber(periodRaw.pnlUsd, periodRaw.tradingPnlUsd, periodRaw.realizedPlUsd);
+        const periodTransactions = firstNumber(periodRaw.transactions, periodRaw.trades, periodRaw.fills);
+        const periodPnlPct = toNumber(periodRaw.pnlPct ?? periodRaw.returnPct);
+        const periodWinRate = toNumber(periodRaw.winRate);
+        const capitalBase = firstNumber(row.capitalBreakdown?.contributedUsd, row.capital?.contributedUsd, row.endowmentUsd);
+        const pnlUsd = periodPnlUsd ?? row.tradingPnlUsd;
+        const pnlPct = periodPnlUsd !== null
+          ? (periodPnlPct ?? (capitalBase !== null && capitalBase > 0 ? periodPnlUsd / capitalBase : null))
+          : row.tradingPnlPct;
+        const trades = periodTransactions ?? row.tradesCount;
+        const fallback = raw?.spec?.fallback === true
+          || raw?.spec?.fallbackSpec === true
+          || row.spec?.fallback === true;
+        const idle = periodTransactions !== null ? periodTransactions === 0 : row.tradesCount === 0;
+        return {
+          ...row,
+          period,
+          periodPnlUsd,
+          periodTransactions,
+          periodWinRate,
+          pnlUsd,
+          pnlPct,
+          pnlScope: periodPnlUsd !== null ? 'period' : 'lifetime',
+          pnlText: fmtSignedUsd(pnlUsd),
+          pnlPctText: fmtPct(pnlPct),
+          pnlDirection: changeDirection(pnlUsd),
+          trades,
+          tradesText: fmtNum(trades),
+          winRate: periodWinRate,
+          winRateText: fmtPct(periodWinRate),
+          exposureUsd: row.grossExposureUsd,
+          exposureText: fmtUsd(row.grossExposureUsd),
+          idle,
+          idleText: idle ? EN.botIdle : null,
+          fallback,
+          fallbackText: fallback ? EN.botFallback : null,
+          equityText: fmtUsd(row.equityUsd),
+          profileKnown: normalizeAggression(row.aggression) !== null,
+        };
+      });
+      return sortBotPerformanceRows(rows, sortKey, direction);
     }
 
     // -----------------------------------------------------------------------
@@ -4891,6 +5781,49 @@ window.__ModuleLoader__.load({
 .atm-aggr-chip[data-profile="aggressive"]{color:var(--dsw-alias-state-error-primary,inherit);border-color:currentColor}
 .atm-aggr-chip[data-profile="balanced"]{color:var(--dsw-alias-state-business-primary,inherit)}
 .atm-aggr-chip[data-profile="conservative"]{color:var(--dsw-alias-label-primary,inherit)}
+/* v3.6 — performance analytics (period strip, cumulative P&L chart, metrics, cohorts, leaderboard) */
+.atm-perf{display:flex;flex-direction:column;gap:9px;min-width:0;border:.5px solid var(--dsw-alias-border-l2,currentColor);border-radius:12px;padding:10px 12px;background:var(--dsw-alias-bg-l2,transparent);border-left:3px solid var(--dsw-alias-state-business-primary,currentColor)}
+.atm-perf[data-available="false"]{border-left-color:var(--dsw-alias-border-l2,currentColor)}
+.atm-perf-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.atm-perf-title{margin:0;font-size:14px;font-weight:600;line-height:20px;color:var(--dsw-alias-label-primary,inherit)}
+.atm-perf-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;font-size:10.5px;line-height:16px}
+.atm-perf-legacy{border:.5px dashed var(--dsw-alias-border-l2,currentColor);border-radius:8px;padding:5px 8px}
+.atm-perf-periods{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.atm-perf-period{font:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:1px;min-width:0;border:.5px solid var(--dsw-alias-border-l2,currentColor);border-radius:10px;padding:7px 10px;background:transparent;color:var(--dsw-alias-label-primary,inherit)}
+.atm-perf-period:hover{background:var(--dsw-alias-interactive-bg-hover,transparent)}
+.atm-perf-period:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,currentColor));outline-offset:1px}
+.atm-perf-period[data-selected="true"]{border-color:var(--dsw-alias-state-business-primary,currentColor);background:var(--dsw-alias-bg-l2,transparent);box-shadow:inset 2px 0 0 var(--dsw-alias-state-business-primary,currentColor)}
+.atm-perf-period-label{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:10.5px;line-height:15px;letter-spacing:.04em;text-transform:uppercase;color:var(--dsw-alias-label-tertiary,inherit)}
+.atm-perf-period-pnl{font-size:16px;font-weight:600;line-height:23px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.atm-perf-period[data-direction="up"] .atm-perf-period-pnl{color:var(--dsw-alias-state-business-primary,inherit)}
+.atm-perf-period[data-direction="down"] .atm-perf-period-pnl{color:var(--dsw-alias-state-error-primary,inherit)}
+.atm-perf-period-pct{font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-tertiary,inherit)}
+.atm-perf-period-tx{font-size:10.5px;line-height:15px;color:var(--dsw-alias-label-tertiary,inherit);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.atm-perf-badge{display:inline-flex;align-items:center;border:.5px solid var(--dsw-alias-border-l2,currentColor);border-radius:999px;padding:0 6px;font-size:9px;line-height:14px;letter-spacing:.03em;text-transform:uppercase;color:var(--dsw-alias-label-tertiary,inherit);white-space:nowrap}
+.atm-perf-badge[data-kind="partial"]{color:var(--dsw-alias-state-warning-primary,var(--dsw-alias-label-primary,inherit));border-color:currentColor}
+.atm-perf-badge[data-kind="stale"]{color:var(--dsw-alias-state-error-primary,inherit);border-color:currentColor}
+.atm-perf-chart svg{width:100%;height:auto;display:block;overflow:visible}
+.atm-perf-grid{stroke:var(--dsw-alias-border-l2,currentColor);stroke-width:.5;stroke-dasharray:2 3;opacity:.8}
+.atm-perf-grid[data-zero="true"]{stroke:var(--dsw-alias-label-tertiary,currentColor);stroke-dasharray:none;opacity:.9}
+.atm-perf-axis{fill:var(--dsw-alias-label-tertiary,currentColor);font-size:9px;font-variant-numeric:tabular-nums}
+.atm-perf-area{fill:var(--dsw-alias-state-business-primary,currentColor);opacity:.12;stroke:none}
+.atm-perf-line{fill:none;stroke:var(--dsw-alias-state-business-primary,currentColor);stroke-width:1.6;stroke-linejoin:round}
+.atm-perf-dot{fill:var(--dsw-alias-state-business-primary,currentColor);cursor:default}
+.atm-perf-bar{fill:var(--dsw-alias-label-tertiary,currentColor);opacity:.35}
+.atm-perf-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.atm-perf-metric{display:flex;flex-direction:column;gap:1px;min-width:0;border:.5px solid var(--dsw-alias-border-l2,currentColor);border-radius:10px;padding:6px 9px;background:var(--dsw-alias-bg-l2,transparent)}
+.atm-perf-metric[data-tone="pos"] .atm-kpi-value{color:var(--dsw-alias-state-business-primary,inherit)}
+.atm-perf-metric[data-tone="neg"] .atm-kpi-value{color:var(--dsw-alias-state-error-primary,inherit)}
+.atm-perf-metric[data-tone="warn"] .atm-kpi-value{color:var(--dsw-alias-state-warning-primary,var(--dsw-alias-label-primary,inherit))}
+.atm-perf-table tbody tr[data-profile="aggressive"] td:first-child{box-shadow:inset 2px 0 0 var(--dsw-alias-state-error-primary,currentColor)}
+.atm-perf-table tbody tr[data-profile="balanced"] td:first-child{box-shadow:inset 2px 0 0 var(--dsw-alias-state-business-primary,currentColor)}
+.atm-perf-table tbody tr[data-profile="conservative"] td:first-child{box-shadow:inset 2px 0 0 var(--dsw-alias-label-primary,currentColor)}
+.atm-perf-table tbody tr[data-idle="true"]{opacity:.72}
+.atm-perf-lb-wrap{max-height:360px}
+.atm-perf-marker{display:inline-flex;align-items:center;border:.5px solid var(--dsw-alias-border-l2,currentColor);border-radius:999px;padding:0 5px;font-size:9px;line-height:14px;color:var(--dsw-alias-label-tertiary,inherit);white-space:nowrap;margin-left:4px}
+.atm-perf-marker[data-kind="idle"]{color:var(--dsw-alias-state-warning-primary,var(--dsw-alias-label-primary,inherit));border-color:currentColor}
+.atm-perf-marker[data-kind="fallback"]{color:var(--dsw-alias-state-business-primary,inherit);border-color:currentColor}
+@media (max-width:820px){.atm-perf-periods{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.atm-perf-metrics{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}}
 `;
 
     // -----------------------------------------------------------------------
@@ -6957,6 +7890,304 @@ window.__ModuleLoader__.load({
       ]);
     }
 
+    // -----------------------------------------------------------------------
+    // v3.6 performance analytics components (docs/PERFORMANCE-ANALYTICS.md §4)
+    // -----------------------------------------------------------------------
+
+    /** Four clickable Today / 48H / 7D / 30D cards from `periodCards`. */
+    function PeriodStrip({ t, cards, onSelect }) {
+      const list = Array.isArray(cards) ? cards : [];
+      return h('div', {
+        className: 'atm-perf-periods',
+        role: 'group',
+        'aria-label': t('performanceAnalytics'),
+      }, list.map((card) => h('button', {
+        key: card.key,
+        type: 'button',
+        className: 'atm-perf-period',
+        'data-period': card.key,
+        'data-selected': card.selected ? 'true' : 'false',
+        'data-direction': card.pnlDirection,
+        'aria-pressed': card.selected,
+        onClick: () => onSelect(card.key),
+        title: `${t(card.labelKey)} · ${t('periodPnl')} ${card.pnlText} (${card.pnlPctText}) · ${card.transactionsText} ${t('periodTransactions')}`,
+      }, [
+        h('span', { key: 'label', className: 'atm-perf-period-label' }, [
+          h('span', { key: 'text' }, t(card.labelKey)),
+          ...card.badges.map((badge) => h('span', {
+            key: `badge-${badge.key}`,
+            className: 'atm-perf-badge',
+            'data-kind': badge.key,
+            title: badge.detail ? `${t(badge.titleKey)} (${badge.detail})` : t(badge.titleKey),
+          }, t(badge.labelKey))),
+        ]),
+        h('span', { key: 'pnl', className: 'atm-perf-period-pnl' }, card.pnlText),
+        h('span', { key: 'pct', className: 'atm-perf-period-pct' }, card.pnlPctText),
+        h('span', { key: 'tx', className: 'atm-perf-period-tx' }, `${card.transactionsText} ${t('periodTransactions')}`),
+      ])));
+    }
+
+    /** Inline-SVG cumulative P&L chart (area + line + zero line + hover points + trade bars). */
+    function AnalyticsChart({ t, chart, periodLabel }) {
+      const view = chart ?? analyticsSeriesPoints(null);
+      const notices = [];
+      if (view.partial) notices.push(`${t('periodHistoryFrom')} ${view.historyFromText ?? view.historyFrom ?? '—'}`);
+      if (view.stale) notices.push(`${t('periodStaleLast')} ${view.staleText ?? '—'}`);
+      const head = h('div', { className: 'atm-chart-head', key: 'head' }, [
+        h('span', { className: 'atm-chart-title', key: 'title' }, `${t('perfChartCumulative')} · ${periodLabel}`),
+        h('span', { className: 'atm-chart-meta', key: 'meta' }, view.hasData
+          ? `${view.lastPnlText} (${view.lastPnlPctText})${view.hasBars ? ` · ${fmtNum(view.maxTransactions)}/${t('periodTransactions')}` : ''}`
+          : ''),
+      ]);
+      const note = notices.length > 0
+        ? h('p', { className: 'atm-note', key: 'notices' }, notices.join(' · '))
+        : null;
+      if (!view.hasData) {
+        return h('div', { className: 'atm-chart atm-perf-chart' }, [
+          head,
+          note,
+          h('div', { className: 'atm-chart-empty', key: 'empty' }, t(view.emptyTextKey ?? 'perfChartEmpty')),
+        ]);
+      }
+      const dots = view.points.map((point, index) => h('circle', {
+        key: `p-${index}-${point.x}`,
+        cx: point.x,
+        cy: point.y,
+        r: 2,
+        className: 'atm-perf-dot',
+      }, h('title', null, `${fmtDateTime(point.at)} · ${fmtSignedUsd(point.pnlUsd)} (${fmtPct(point.pnlPct)})${point.transactions === null ? '' : ` · ${fmtNum(point.transactions)} ${t('periodTransactions')}`}`)));
+      return h('div', { className: 'atm-chart atm-perf-chart' }, [
+        head,
+        note,
+        h('svg', {
+          key: 'svg',
+          viewBox: `0 0 ${view.width} ${view.height}`,
+          role: 'img',
+          'aria-label': `${t('performanceAnalytics')} · ${t('perfChartCumulative')} · ${periodLabel}`,
+        }, [
+          ...view.yTicks.map((tick) => h('g', { key: `y-${tick.value}-${tick.y}` }, [
+            h('line', {
+              x1: view.pad,
+              x2: view.width - view.pad,
+              y1: tick.y,
+              y2: tick.y,
+              className: 'atm-perf-grid',
+              'data-zero': tick.zero ? 'true' : 'false',
+            }),
+            h('text', {
+              x: view.pad - 2,
+              y: tick.y - 2,
+              className: 'atm-perf-axis',
+              textAnchor: 'end',
+            }, tick.label),
+          ])),
+          h('path', { key: 'area', d: view.area, className: 'atm-perf-area' }),
+          h('path', { key: 'line', d: view.path, className: 'atm-perf-line' }),
+          view.hasBars
+            ? h('g', { key: 'bars' }, view.bars.filter((bar) => bar.height > 0).map((bar) => h('rect', {
+              key: `bar-${bar.index}`,
+              x: bar.x,
+              y: bar.y,
+              width: bar.width,
+              height: bar.height,
+              className: 'atm-perf-bar',
+            }, h('title', null, `${fmtNum(bar.transactions)} ${t('periodTransactions')}`))))
+            : null,
+          ...view.xTicks.map((tick) => h('text', {
+            key: `x-${tick.index}`,
+            x: tick.x,
+            y: view.height - 3,
+            className: 'atm-perf-axis',
+            textAnchor: 'middle',
+          }, tick.label)),
+          ...dots,
+        ]),
+        h('div', { className: 'atm-chart-meta', key: 'range' }, `${fmtSignedUsd(view.min)} — ${fmtSignedUsd(view.max)} · ${t('perfChartHint')}`),
+      ]);
+    }
+
+    /** Metrics cards grid from `performanceMetrics`. */
+    function MetricsGrid({ t, cards }) {
+      const list = Array.isArray(cards) ? cards : [];
+      if (list.length === 0) return null;
+      return h('div', { className: 'atm-perf-metrics' }, list.map((card) => h('div', {
+        key: card.key,
+        className: 'atm-perf-metric',
+        'data-tone': card.tone ?? 'flat',
+        'data-available': card.available ? 'true' : 'false',
+        title: card.titleKey ? t(card.titleKey) : t(card.labelKey),
+      }, [
+        h('span', { key: 'label', className: 'atm-kpi-label' }, t(card.labelKey)),
+        h('span', { key: 'value', className: 'atm-kpi-value' }, card.value),
+        card.sub ? h('span', { key: 'sub', className: 'atm-kpi-delta' }, card.sub) : null,
+      ])));
+    }
+
+    /** Aggressive / Balanced / Conservative comparison table from `cohortRows`. */
+    function CohortTable({ t, rows }) {
+      const list = Array.isArray(rows) ? rows : [];
+      const derived = list.some((row) => row.source === 'derived' && row.available);
+      return h('div', { className: 'atm-section' }, [
+        h('h3', { className: 'atm-section-title', key: 'title' }, t('perfCohortTitle')),
+        h('div', { className: 'atm-tape-wrap', key: 'wrap' }, h('table', { className: 'atm-tape atm-perf-table' }, [
+          h('thead', { key: 'thead' }, h('tr', null, [
+            h('th', { key: 'profile' }, t('perfProfile')),
+            h('th', { key: 'bots' }, t('cohortBots')),
+            h('th', { key: 'pnl' }, t('cohortTradingPnl')),
+            h('th', { key: 'ret' }, t('cohortReturn')),
+            h('th', { key: 'tx' }, t('cohortTransactions')),
+            h('th', { key: 'win' }, t('cohortWinRate')),
+          ])),
+          h('tbody', { key: 'tbody' }, list.map((row) => h('tr', { key: row.key, 'data-profile': row.key }, [
+            h('td', { key: 'profile' }, h(AggressionBadge, { t, value: row.key })),
+            h('td', { key: 'bots', className: 'atm-mono' }, row.botsText),
+            h('td', {
+              key: 'pnl',
+              className: `atm-mono ${row.pnlDirection === 'up' ? 'atm-pos' : row.pnlDirection === 'down' ? 'atm-neg' : ''}`,
+            }, row.tradingPnlText),
+            h('td', { key: 'ret', className: 'atm-mono' }, row.returnText),
+            h('td', { key: 'tx', className: 'atm-mono' }, row.transactionsText),
+            h('td', { key: 'win', className: 'atm-mono' }, row.winRateText),
+          ]))),
+        ])),
+        derived ? h('p', { className: 'atm-note', key: 'derived' }, t('cohortDerivedNote')) : null,
+      ]);
+    }
+
+    /** Sortable bot-performance leaderboard (trading P&L only, period-aware). */
+    function BotLeaderboard({ t, rows, sortKey, direction, onSort, onSelect, periodLabel }) {
+      const list = Array.isArray(rows) ? rows : [];
+      const columns = [
+        { key: 'name', labelKey: 'perfBot' },
+        { key: 'aggression', labelKey: 'perfProfile' },
+        { key: 'equityUsd', labelKey: 'perfEquity' },
+        { key: 'pnlUsd', labelKey: 'perfTradingPnl' },
+        { key: 'trades', labelKey: 'perfTrades' },
+        { key: 'positions', labelKey: 'perfPositions' },
+        { key: 'exposureUsd', labelKey: 'perfExposure' },
+      ];
+      const ariaSort = (key) => (sortKey === key ? (direction === 'asc' ? 'ascending' : 'descending') : 'none');
+      return h('div', { className: 'atm-section' }, [
+        h('div', { className: 'atm-chart-head', key: 'head' }, [
+          h('h3', { className: 'atm-section-title', key: 'title' }, `${t('perfLeaderboardTitle')} · ${periodLabel}`),
+          h('span', { className: 'atm-muted', key: 'hint' }, t('perfLeaderboardHint')),
+        ]),
+        list.length === 0
+          ? h('p', { className: 'atm-muted', key: 'empty' }, t('perfLeaderboardEmpty'))
+          : h('div', { className: 'atm-tape-wrap atm-perf-lb-wrap', key: 'wrap' }, h('table', { className: 'atm-tape atm-perf-table' }, [
+            h('thead', { key: 'thead' }, h('tr', null, columns.map((column) => h('th', {
+              key: column.key,
+              className: 'atm-sortable',
+              'data-sorted': sortKey === column.key ? 'true' : 'false',
+              'aria-sort': ariaSort(column.key),
+              title: `${t(column.labelKey)} — ${t('perfSortHint')}`,
+              onClick: () => onSort(column.key),
+            }, [
+              t(column.labelKey),
+              sortKey === column.key ? h('span', { key: 'dir', className: 'atm-muted' }, direction === 'asc' ? ' ▲' : ' ▼') : null,
+            ])))),
+            h('tbody', { key: 'tbody' }, list.map((row) => h('tr', {
+              key: row.id || row.index,
+              'data-clickable': 'true',
+              'data-idle': row.idle ? 'true' : 'false',
+              onClick: () => { if (typeof onSelect === 'function') onSelect(row.id); },
+            }, [
+              h('td', { key: 'name' }, h('span', { className: 'atm-name' }, [
+                h('span', { key: 'name', className: 'atm-name-main' }, row.name),
+                h('span', { key: 'sub', className: 'atm-name-sub' }, [
+                  row.shortId,
+                  row.idle ? h('span', { key: 'idle', className: 'atm-perf-marker', 'data-kind': 'idle', title: t('botIdleTitle') }, t('botIdle')) : null,
+                  row.fallback ? h('span', { key: 'fallback', className: 'atm-perf-marker', 'data-kind': 'fallback', title: t('botFallbackTitle') }, t('botFallback')) : null,
+                ]),
+              ])),
+              h('td', { key: 'profile' }, h(AggressionBadge, { t, value: row.aggression })),
+              h('td', { key: 'equity', className: 'atm-mono' }, row.equityText),
+              h('td', {
+                key: 'pnl',
+                className: `atm-mono ${row.pnlDirection === 'up' ? 'atm-pos' : row.pnlDirection === 'down' ? 'atm-neg' : ''}`,
+              }, [
+                row.pnlText,
+                h('span', { key: 'pct', className: 'atm-muted' }, ` ${row.pnlPctText}`),
+                row.pnlScope === 'lifetime' ? h('span', { key: 'scope', className: 'atm-muted', title: t('perfLeaderboardHint') }, ` · ${t('perfLifetimePnl')}`) : null,
+              ]),
+              h('td', { key: 'trades', className: 'atm-mono' }, row.tradesText),
+              h('td', { key: 'positions', className: 'atm-mono' }, fmtNum(row.positionCount)),
+              h('td', { key: 'exposure', className: 'atm-mono' }, row.exposureText),
+            ]))),
+          ])),
+      ]);
+    }
+
+    /**
+     * Main-Overview **Performance analytics** section (v3.6): period strip → inline SVG
+     * cumulative P&L chart → metrics grid → cohort comparison → sortable bot leaderboard.
+     * Reads `status.analytics` (full view) and falls back to `status.engine.analytics`
+     * (summary) and finally to an explicit legacy note with dashes/empty states.
+     */
+    function PerformanceAnalyticsSection({ t, status, onSelect }) {
+      const view = React.useMemo(() => analyticsView(status), [status]);
+      const [period, setPeriod] = React.useState('today');
+      const [sortSpec, setSortSpec] = React.useState({ key: 'pnlUsd', direction: 'desc' });
+      const cards = React.useMemo(() => periodCards(view, period), [view, period]);
+      const chart = React.useMemo(() => analyticsSeriesPoints(view, { period }), [view, period]);
+      const metrics = React.useMemo(() => performanceMetrics(view), [view]);
+      const cohorts = React.useMemo(() => cohortRows(status), [status]);
+      const bots = React.useMemo(
+        () => botPerformanceRows(status, { period, sortKey: sortSpec.key, direction: sortSpec.direction }),
+        [status, period, sortSpec],
+      );
+      const periodLabel = t(PERIOD_LABEL_KEYS[period]);
+      const onSort = (key) => {
+        if (!BOT_SORT_KEYS.includes(key)) return;
+        setSortSpec((previous) => {
+          if (previous.key !== key) {
+            return { key, direction: key === 'name' || key === 'aggression' ? 'asc' : 'desc' };
+          }
+          return { key, direction: previous.direction === 'asc' ? 'desc' : 'asc' };
+        });
+      };
+      return h('div', { className: 'atm-perf', 'data-available': view.available ? 'true' : 'false' }, [
+        h('div', { className: 'atm-perf-head', key: 'head' }, [
+          h('div', { key: 'titles' }, [
+            h('h2', { className: 'atm-perf-title', key: 'title' }, t('performanceAnalytics')),
+            h('p', { className: 'atm-note', key: 'hint' }, t('performanceAnalyticsHint')),
+          ]),
+          h('div', { key: 'meta', className: 'atm-perf-meta' }, [
+            view.stale
+              ? h('span', {
+                key: 'stale',
+                className: 'atm-perf-badge',
+                'data-kind': 'stale',
+                title: t('periodStaleTitle'),
+              }, `${t('periodStale')}${view.staleText ? ` · ${view.staleText}` : ''}`)
+              : null,
+            view.historyFrom
+              ? h('span', { key: 'from', className: 'atm-muted' }, `${t('periodHistoryFrom')} ${view.historyFromText}`)
+              : null,
+            view.historyTo
+              ? h('span', { key: 'to', className: 'atm-muted' }, `${t('periodStaleLast')} ${fmtAgo(view.historyTo)}`)
+              : null,
+          ]),
+        ]),
+        view.legacy ? h('p', { className: 'atm-note atm-perf-legacy', key: 'legacy' }, t('performanceAnalyticsLegacy')) : null,
+        h(PeriodStrip, { key: 'periods', t, cards, onSelect: setPeriod }),
+        h(AnalyticsChart, { key: 'chart', t, chart, periodLabel }),
+        h('h3', { className: 'atm-section-title', key: 'metrics-title' }, t('perfMetricsTitle')),
+        h(MetricsGrid, { key: 'metrics', t, cards: metrics }),
+        h(CohortTable, { key: 'cohorts', t, rows: cohorts }),
+        h(BotLeaderboard, {
+          key: 'bots',
+          t,
+          rows: bots,
+          sortKey: sortSpec.key,
+          direction: sortSpec.direction,
+          onSort,
+          onSelect,
+          periodLabel,
+        }),
+      ]);
+    }
+
     function TabBar({ t, active, onChange }) {
       const labels = {
         overview: 'tabOverview',
@@ -7130,6 +8361,14 @@ window.__ModuleLoader__.load({
         // v3.4: the annual-return-target card sits at the head of the KPI area.
         h(AnnualTargetCard, { key: 'target', t, performance: summary.performance }),
         h(KpiCards, { key: 'kpis', t, cards: live.kpis }),
+        // v3.6: performance analytics (period strip → cumulative P&L chart → metrics →
+        // cohort comparison → sortable bot leaderboard) on the main Overview.
+        h(PerformanceAnalyticsSection, {
+          key: 'perf-analytics',
+          t,
+          status: snapshot.data,
+          onSelect: selectAgent,
+        }),
         h('div', { className: 'atm-chart-grid', key: 'charts' }, [
           h(EquityChart, { key: 'equity', t, equity: live.equity }),
           h(StrategyMixChart, { key: 'mix', t, mix: live.mix }),
@@ -7453,6 +8692,29 @@ window.__ModuleLoader__.load({
         AGGRESSION_RANK,
         AGGRESSION_LIMIT_FIELDS,
         DEFAULT_TARGET_ANNUAL_RETURN_PCT,
+        // v3.6 performance analytics helpers (docs/PERFORMANCE-ANALYTICS.md §4)
+        analyticsView,
+        periodCards,
+        periodCard: (input, key) => periodCards(input, key).find((card) => card.key === key) ?? null,
+        analyticsSeriesPoints,
+        seriesAxisLabel,
+        performanceMetrics,
+        cohortRows,
+        deriveCohorts,
+        botPerformanceRows,
+        sortBotPerformanceRows,
+        metricCard,
+        normalizeMetrics,
+        normalizePeriod,
+        normalizeSeriesPoints,
+        readAnalytics,
+        fmtRatio,
+        fmtPctAbs,
+        fmtDuration,
+        ANALYTICS_PERIODS,
+        PERIOD_LABEL_KEYS,
+        COHORT_PROFILES,
+        BOT_SORT_KEYS,
         REWARD_RULE_DEFAULTS,
         REWARD_PERIODS,
         leaderboardPeriods,
